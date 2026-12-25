@@ -59,7 +59,7 @@ return pg.evaluate(async slow => {
   await t('fill.pdf', () => engine.fill(form.id, ans, false)); await t('fillflat.pdf', () => engine.fill(form.id, ans, true))
   const no = () => {}
   await t('ocr.pdf', () => convert.ocr(scan, ['eng'], true, no)); await t('o.docx', () => convert.toWord(doc, no)); await t('o.xlsx', () => convert.toExcel(tab, false, no)); await t('o.pptx', () => convert.toSlides(doc, true, no)); await t('o.md', () => convert.toText(doc, 'md', no))
-  await t('warp.jpg', async () => engine.warp(await file('desk.jpg'), [[340, 150], [1130, 45], [1265, 1035], [475, 1145]]))
+  await t('cards.pdf', async () => { const b = await file('photo.jpg'); return engine.cards([{ bytes: b }, { bytes: b }, { bytes: b }]) })
   // 1.1: bookmarks, notes, forms, signatures, PDF/A
   await t('toc.pdf', () => engine.setOutline(doc.id, [{ title: 'One', page: 0, level: 0 }, { title: 'अध्याय', page: 1, level: 1 }, { title: 'Deep', page: 2, level: 2 }, { title: 'Two', page: 5, level: 0 }]))
   await t('headings', () => engine.headings(doc.id))

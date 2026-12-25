@@ -33,6 +33,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -63,13 +64,14 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
-    private static final int PICK = 1, STORAGE = 2;
+    private static final int PICK = 1, STORAGE = 2, CAMERA = 3;
 
     private FrameLayout root;
     private WebView web;
     private WebViewAssetLoader loader;
     private ValueCallback<Uri[]> picker;
     private Uri cameraShot;
+    private String asking;
     private JSONArray incoming = new JSONArray();
     private String link = "";
     private TextToSpeech tts;
@@ -120,6 +122,9 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { return choose(cb, p); }
+            /** Without this, a grey play button flashes up before the camera starts. */
+            @Override public android.graphics.Bitmap getDefaultVideoPoster() { return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888); }
+            @Override public void onPermissionRequest(PermissionRequest r) { runOnUiThread(() -> camera(r)); }
         });
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
 
@@ -220,6 +225,23 @@ public class MainActivity extends Activity {
         for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
     }
 
+    /** The scanner may use the camera once the person has said yes. Nothing may use the microphone. The page asks through Bridge.camera first, because WebView remembers a refusal until the app restarts. */
+    private void camera(PermissionRequest r) {
+        String[] want = r.getResources();
+        boolean ours = HOST.equals(r.getOrigin().getHost()) && want.length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(want[0]);
+        if (ours && mayFilm()) r.grant(want); else r.deny();
+    }
+
+    private boolean mayFilm() { return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
+
+    @Override public void onRequestPermissionsResult(int req, String[] names, int[] ok) {
+        super.onRequestPermissionsResult(req, names, ok);
+        if (req != CAMERA || asking == null) return;
+        String cb = asking;
+        asking = null;
+        answer(cb, mayFilm() ? "yes" : "no", "");
+    }
+
     private boolean choose(ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams p) {
         if (picker != null) picker.onReceiveValue(null);
         picker = cb;
@@ -236,7 +258,7 @@ public class MainActivity extends Activity {
             open.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
         }
         try { startActivityForResult(open, PICK); }
-        catch (ActivityNotFoundException e) { picker = null; return false; }
+        catch (ActivityNotFoundException | SecurityException e) { picker = null; return false; }
         return true;
     }
 
@@ -458,6 +480,15 @@ public class MainActivity extends Activity {
             }, cb);
         }
         @JavascriptInterface public void hush() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
+        @JavascriptInterface public void camera(String cb) {
+            runOnUiThread(() -> {
+                if (mayFilm()) { answer(cb, "yes", ""); return; }
+                if (asking != null) answer(asking, "no", "");
+                asking = cb;
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA);
+            });
+        }
+        @JavascriptInterface public void appSettings() { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
         @JavascriptInterface public void setDark(boolean dark) { /* the mat sits behind both system bars in either theme */ }
     }
 }

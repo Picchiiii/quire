@@ -53,6 +53,7 @@ export async function toPdf(d: Doc): Promise<{ bytes: Uint8Array; note: string }
   return convert.anyToPdf(d.name, d.bytes)
 }
 /** Version 1.0 remembered this as text. */
+const LANG: Opt = { key: 'lang', type: 'multi', label: 'Languages', def: ['eng'], help: 'Pick every language on the page. Fewer is faster and more accurate.', items: [['eng', 'English'], ['hin', 'Hindi'], ['mar', 'Marathi'], ['ben', 'Bengali'], ['tam', 'Tamil'], ['tel', 'Telugu'], ['guj', 'Gujarati'], ['kan', 'Kannada'], ['pan', 'Punjabi'], ['urd', 'Urdu']] }
 const langs = (x: string | string[]) => { const l = Array.isArray(x) ? x : x.split('+'); if (!l.length) throw new Error('Pick at least one language.'); return l }
 const officeRun = (c: Ctx) => each(c, toPdf, '')
 
@@ -314,7 +315,7 @@ export const TOOLS: Tool[] = [
   },
   {
     id: 'ocr', name: 'Make searchable', hint: 'Read text in scans (OCR)', icon: ScanText, group: 'Shrink and fix', words: 'ocr recognise scanned text hindi marathi bengali tamil telugu gujarati kannada punjabi urdu', accept: 'pdf', verb: 'Read the text',
-    opts: [{ key: 'lang', type: 'multi', label: 'Languages', def: ['eng'], help: 'Pick every language on the page. Fewer is faster and more accurate.', items: [['eng', 'English'], ['hin', 'Hindi'], ['mar', 'Marathi'], ['ben', 'Bengali'], ['tam', 'Tamil'], ['tel', 'Telugu'], ['guj', 'Gujarati'], ['kan', 'Kannada'], ['pan', 'Punjabi'], ['urd', 'Urdu']] }, { key: 'skip', type: 'toggle', label: 'Skip pages that already have text', def: true }],
+    opts: [LANG, { key: 'skip', type: 'toggle', label: 'Skip pages that already have text', def: true }],
     run: c => each(c, d => convert.ocr(d, langs(c.v.lang), c.v.skip, c.step), ' searchable'),
   },
   { id: 'repair', name: 'Repair', hint: 'Rebuild a damaged file', icon: Wrench, group: 'Shrink and fix', words: 'fix corrupt broken recover', accept: 'pdf', verb: 'Repair', run: c => each(c, d => engine.repair(d.id), ' repaired') },
@@ -339,7 +340,10 @@ export const TOOLS: Tool[] = [
       return [{ name: stem(docs[0].name) + '.pdf', bytes: await engine.imagesToPdf(imgs, o), note: 'JPGs are stored exactly as they were, with no second compression.' }]
     },
   },
-  { id: 'scan', name: 'Scan to PDF', hint: 'Photograph paper, straighten and clean', icon: ScanLine, group: 'Turn into PDF', words: 'camera scanner photo', accept: 'image', space: 'scan', verb: 'Make PDF' },
+  {
+    id: 'scan', name: 'Scan documents', hint: 'Camera or photos into clean scans', icon: ScanLine, group: 'Turn into PDF', words: 'camera scanner photo pdf jpg paper id card receipt aadhaar', accept: 'image', space: 'scan', verb: 'Make scan',
+    opts: [{ key: 'as', type: 'choice', label: 'Save as', def: 'pdf', items: [['pdf', 'PDF'], ['jpg', 'JPG images']] }, { key: 'paper', type: 'choice', label: 'Page size', def: 'fit', items: [['fit', 'Same as paper'], ['a4', 'A4'], ['card', 'ID card']], help: 'ID card puts the front and back on one A4 sheet at real size.', when: v => v.as !== 'jpg' }, { key: 'text', type: 'toggle', label: 'Make text searchable', def: false, when: v => v.as !== 'jpg' }, { ...LANG, when: v => v.as !== 'jpg' && v.text }],
+  },
   { id: 'word', name: 'Word to PDF', hint: 'DOCX, DOC, RTF or ODT', icon: FileText, group: 'Turn into PDF', words: 'docx doc', accept: 'print', verb: 'Convert to PDF', run: officeRun },
   { id: 'ppt', name: 'PowerPoint to PDF', hint: 'PPTX or PPT slides', icon: Presentation, group: 'Turn into PDF', words: 'pptx slides', accept: 'print', verb: 'Convert to PDF', run: officeRun },
   { id: 'excel', name: 'Excel to PDF', hint: 'XLSX, XLS or CSV', icon: Sheet, group: 'Turn into PDF', words: 'xlsx csv spreadsheet', accept: 'print', verb: 'Convert to PDF', run: officeRun },

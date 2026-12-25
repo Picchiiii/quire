@@ -69,8 +69,8 @@ def _():
     import docx, openpyxl, pptx
     w = docx.Document(O('o.docx')); ok('docx', any('Chapter 1 heading' in p.text for p in w.paragraphs) and len(w.inline_shapes) == 2); x = [[c.value for c in r] for r in openpyxl.load_workbook(O('o.xlsx')).active.rows]; ok('xlsx', x == [['Item', 'Qty', 'Price'], ['Paper ream', 12, 1250.5], ['Ink', 3, 899], ['Stapler', '007', -45.5]], x)
     p = pptx.Presentation(O('o.pptx')); ok('pptx', len(p.slides) == 6 and any('Chapter 1' in s.text_frame.text for s in p.slides[0].shapes if s.has_text_frame)); m = open(O('o.md'), encoding='utf8').read(); ok('md', m.startswith('# Chapter 1') or m.startswith('## Chapter 1'), m[:40])
-@T('warp')
-def _(): i = np.array(Image.open(O('warp.jpg')).convert('L')).astype(int); ok('warp', i[20:-20, 20:-20].mean() > 235, (i.shape, i.mean()))
+@T('cards')
+def _(): d = fitz.open(O('cards.pdf')); r = [i['bbox'] for i in d[0].get_image_info()]; ok('cards', len(d) == 2 and len(r) == 2 and all(abs(max((x[2] - x[0]) / 242.65, (x[3] - x[1]) / 153.07) - 1) < .01 for x in r) and r[0][3] < r[1][1], r)
 @T('bookmarks')
 def _(): ok('toc', [t[:3] for t in fitz.open(O('toc.pdf')).get_toc()] == [[1, 'One', 1], [2, 'अध्याय', 2], [3, 'Deep', 3], [1, 'Two', 6]])
 @T('notes')

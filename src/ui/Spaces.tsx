@@ -1,11 +1,9 @@
-// The smaller work surfaces: crop, form, live preview, scan, compare and read.
+// The smaller work surfaces: crop, form, live preview, compare and read.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { RotateCw, Trash2, Camera, Images } from 'lucide-react'
 import { diffWords } from 'diff'
 import { engine } from '../engine/client'
 import type { Field as FormField } from '../engine/core'
-import { readImage } from '../convert'
 import type { Doc } from '../store'
 import type { Tool, Vals } from '../tools'
 import { MarkSvg, PageView, Pager, urlOf, useSize } from './Page'
@@ -102,105 +100,6 @@ export function FormSpace({ doc, answers, set, panel }: { doc: Doc; answers: Ans
         return <input key={k(f)} {...p} value={v} maxLength={f.maxLen || undefined} onChange={e => put(f, { value: e.target.value })} />
       })}</PageView>
     })}</div>
-  </>
-}
-
-// ---------- scan ----------
-
-type Shot = { id: number; name: string; bytes: Uint8Array; w: number; h: number; corners: [number, number][]; turn: number }
-export type ScanHandle = { run: (v: { look: string; paper: 'fit' | 'a4' }, step: (n: number) => void) => Promise<Uint8Array> }
-let shots = 0
-
-/** Finds a bright sheet on a darker table: brightest region, then its four extreme corners. */
-async function corners(bmp: ImageBitmap): Promise<[number, number][]> {
-  const k = 240 / Math.max(bmp.width, bmp.height), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k)
-  const c = new OffscreenCanvas(w, h), x = c.getContext('2d')!
-  x.filter = 'blur(1.5px)'
-  x.drawImage(bmp, 0, 0, w, h)
-  const d = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), hist = new Array(256).fill(0)
-  for (let i = 0; i < g.length; i++) { g[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]; hist[g[i]]++ }
-  let sum = 0, sb = 0, wb = 0, best = 0, cut = 128
-  hist.forEach((n, i) => { sum += i * n })
-  for (let i = 0; i < 256; i++) { wb += hist[i]; sb += i * hist[i]; const wf = g.length - wb; if (!wb || !wf) continue; const v = wb * wf * (sb / wb - (sum - sb) / wf) ** 2; if (v > best) { best = v; cut = i } }
-  const seen = new Uint8Array(g.length)
-  let big: number[] = []
-  for (let s = 0; s < g.length; s++) {
-    if (seen[s] || g[s] <= cut) continue
-    const q = [s]; seen[s] = 1
-    for (let i = 0; i < q.length; i++) { const p = q[i], px = p % w; for (const n of [p - w, p + w, px ? p - 1 : -1, px < w - 1 ? p + 1 : -1]) if (n >= 0 && n < g.length && !seen[n] && g[n] > cut) { seen[n] = 1; q.push(n) } }
-    if (q.length > big.length) big = q
-  }
-  const full: [number, number][] = [[0, 0], [bmp.width, 0], [bmp.width, bmp.height], [0, bmp.height]]
-  if (big.length < g.length * 0.15) return full
-  const ext = (f: (x: number, y: number) => number) => { let b = -Infinity, o = 0; for (const p of big) { const v = f(p % w, Math.floor(p / w)); if (v > b) { b = v; o = p } } return [((o % w) + 0.5) / k, (Math.floor(o / w) + 0.5) / k] as [number, number] }
-  const r = [ext((a, b) => -a - b), ext((a, b) => a - b), ext((a, b) => a + b), ext((a, b) => b - a)] as [number, number][]
-  const area = Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % 4]; return s + p[0] * q[1] - q[0] * p[1] }, 0)) / 2
-  // A real sheet fills its own outline. Anything ragged is a bad guess.
-  return area * k * k > big.length * 0.8 && area * k * k < big.length * 1.35 ? r : full
-}
-
-async function finishScan(jpg: Uint8Array, look: string, turn: number): Promise<Uint8Array> {
-  const b = await createImageBitmap(new Blob([jpg as BlobPart]))
-  const side = turn % 180 !== 0
-  const c = new OffscreenCanvas(side ? b.height : b.width, side ? b.width : b.height), x = c.getContext('2d')!
-  x.translate(c.width / 2, c.height / 2); x.rotate((turn * Math.PI) / 180); x.drawImage(b, -b.width / 2, -b.height / 2); x.resetTransform()
-  if (look !== 'photo') {
-    // Divide by the paper's own brightness so shadows and yellow light disappear
-    const sw = Math.max(8, Math.round(c.width / 40)), sh = Math.max(8, Math.round(c.height / 40))
-    const small = new OffscreenCanvas(sw, sh), sx = small.getContext('2d')!
-    sx.drawImage(c, 0, 0, sw, sh)
-    const sd = sx.getImageData(0, 0, sw, sh), src = sd.data.slice()
-    for (let y = 0; y < sh; y++) for (let i = 0; i < sw; i++) for (let ch = 0; ch < 3; ch++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const a = Math.min(sw - 1, Math.max(0, i + u)), e = Math.min(sh - 1, Math.max(0, y + v)); m = Math.max(m, src[(e * sw + a) * 4 + ch]) } sd.data[(y * sw + i) * 4 + ch] = m }
-    sx.putImageData(sd, 0, 0)
-    const bg = new OffscreenCanvas(c.width, c.height), bx = bg.getContext('2d')!
-    bx.imageSmoothingQuality = 'high'; bx.drawImage(small, 0, 0, c.width, c.height)
-    const im = x.getImageData(0, 0, c.width, c.height), d = im.data, p = bx.getImageData(0, 0, c.width, c.height).data
-    for (let i = 0; i < d.length; i += 4) {
-      for (let ch = 0; ch < 3; ch++) { const t = d[i + ch] / Math.max(40, p[i + ch]); d[i + ch] = 255 * Math.max(0, Math.min(1, (t - 0.12) / 0.76)) }
-      if (look === 'bw') { const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, (l - 128) * 2.6 + 150)) }
-    }
-    x.putImageData(im, 0, 0)
-  }
-  return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 })).arrayBuffer())
-}
-
-export function ScanSpace({ docs, handle, panel, pick }: { docs: Doc[]; handle: (h: ScanHandle) => void; panel: HTMLElement | null; pick: () => void }) {
-  const [list, setList] = useState<Shot[]>([])
-  const [cur, setCur] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [area, room] = useSize<HTMLDivElement>()
-  const cam = useRef<HTMLInputElement>(null), taken = useRef(new Set<string>())
-  const add = async (name: string, raw: Uint8Array) => {
-    // Bake in the camera's rotation so corners and pixels agree
-    const r = await readImage(name, raw)
-    const b = await createImageBitmap(new Blob([r.bytes as BlobPart]))
-    const c = new OffscreenCanvas(b.width, b.height)
-    c.getContext('2d')!.drawImage(b, 0, 0)
-    const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.97 })).arrayBuffer())
-    const s: Shot = { id: ++shots, name, bytes, w: b.width, h: b.height, corners: await corners(b), turn: 0 }
-    setList(l => { setCur(l.length); return [...l, s] })
-  }
-  useEffect(() => { void (async () => { for (const d of docs) if (d.kind === 'image' && !taken.current.has(d.id)) { taken.current.add(d.id); setBusy(true); try { await add(d.name, d.bytes) } finally { setBusy(false) } } })() }, [docs])
-  useEffect(() => { handle({ run: async (v, step) => {
-    if (!list.length) throw new Error('Take or choose a photo first.')
-    const out = []
-    for (const s of list) { out.push({ bytes: await finishScan(await engine.warp(s.bytes, s.corners), v.look, s.turn), orient: 1 }); step(out.length / list.length) }
-    return engine.imagesToPdf(out, { paper: v.paper === 'a4' ? [595.28, 841.89] : null, margin: 0, orientation: 'auto' })
-  } }) }, [list, handle])
-  const s = list[cur]
-  const w = s ? fit(room, s) : 0, k = s ? w / s.w : 1
-  const move = (e: React.PointerEvent, i: number) => {
-    e.preventDefault()
-    const p = s.corners[i], x0 = e.clientX, y0 = e.clientY
-    track(ev => setList(l => l.map(q => (q.id === s.id ? { ...q, corners: q.corners.map((c, n) => (n === i ? [Math.max(0, Math.min(s.w, p[0] + (ev.clientX - x0) / k)), Math.max(0, Math.min(s.h, p[1] + (ev.clientY - y0) / k))] : c)) as [number, number][] } : q))))
-  }
-  return <>
-    <input ref={cam} hidden type="file" accept="image/*" capture="environment" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setBusy(true); try { await add('scan.jpg', new Uint8Array(await f.arrayBuffer())) } finally { setBusy(false) } } }} />
-    {panel && createPortal(<><div className="row"><button className="ghost" onClick={() => cam.current?.click()}><Camera /> Take photo</button><button className="ghost" onClick={pick}><Images /> Choose photos</button></div>
-      <p className="tip">{busy ? 'Finding the edges of the paper…' : s ? 'Drag the yellow corners onto the corners of the paper.' : 'Lay the paper on a darker surface for the best edges.'}</p></>, panel)}
-    {s && <div className="matbar"><span className="count">Photo {cur + 1} of {list.length}</span><button title="Turn" onClick={() => setList(l => l.map(q => (q.id === s.id ? { ...q, turn: (q.turn + 90) % 360 } : q)))}><RotateCw /><i>{s.turn ? s.turn + '°' : 'Turn'}</i></button><button title="Remove" onClick={() => { setList(l => l.filter(q => q.id !== s.id)); setCur(c => Math.max(0, c - 1)) }}><Trash2 /></button><span className="push" /><Pager page={cur} total={list.length} set={setCur} /></div>}
-    <div className="scroll stage" ref={area}>{s ? <div className="page shot" style={{ width: w, height: s.h * k }}><img src={urlOf(s.bytes)} alt="" style={{ transform: '' }} /><svg viewBox={`0 0 ${w} ${s.h * k}`}><path d={`M0 0H${w}V${s.h * k}H0ZM${s.corners.map(c => c.map(x => x * k)).join('L')}Z`} fillRule="evenodd" fill="#04231cb0" /><polygon points={s.corners.map(c => c.map(x => x * k)).join(' ')} fill="none" stroke="#ffcb2e" strokeWidth="2" />{s.corners.map((c, i) => <circle key={i} cx={c[0] * k} cy={c[1] * k} r="13" fill="#ffcb2e88" stroke="#ffcb2e" strokeWidth="3" style={{ cursor: 'grab', touchAction: 'none' }} onPointerDown={e => move(e, i)} />)}</svg></div>
-      : <button className="empty" onClick={() => cam.current?.click()}><Camera /><b>Photograph a page</b><span>Quire finds the edges, straightens it and cleans up shadows.</span></button>}</div>
   </>
 }
 

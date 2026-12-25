@@ -5,7 +5,7 @@ import path from 'node:path'
 const [fix, out, exe] = process.argv.slice(2)
 fs.mkdirSync(out, { recursive: true })
 const F = n => path.join(fix, n), O = n => path.join(out, n)
-const app = await _electron.launch({ ...(exe ? { executablePath: exe } : { args: ['.'] }), env: { ...process.env, QUIRE_TEST: '1' } })
+const app = await _electron.launch({ ...(exe ? { executablePath: exe } : { args: ['.'] }), ...(process.env.QUIRE_ARGS ? { args: [...(exe ? [] : ['.']), ...process.env.QUIRE_ARGS.split('|')] } : {}), env: { ...process.env, QUIRE_TEST: '1' } })
 const w = await app.firstWindow()
 w.setDefaultTimeout(5000)
 const errors = []
@@ -54,7 +54,7 @@ if (process.argv[1].endsWith('app.mjs')) {
   await clear(); await add('doc.pdf', 'table.pdf')
   await step('compare', async () => { await tool('Compare'); await w.waitForFunction(() => /changed/.test(document.querySelector('.panel')?.textContent)); await w.waitForTimeout(600); await shot('16-compare') })
   await clear(); await add('desk.jpg')
-  await step('scan', async () => { await tool('Scan to PDF'); await w.waitForSelector('polygon'); await w.waitForTimeout(300); await shot('17-scan'); await go(); await w.waitForTimeout(400); await shot('18-scanned'); return save() })
+  await step('scan', async () => { await tool('Scan documents'); await w.waitForSelector('.scanned'); await w.click('.matbar >> text=Edges'); await w.waitForSelector('.shot polygon'); await w.waitForTimeout(300); await shot('17-scan'); await go(); await w.waitForTimeout(400); await shot('18-scanned'); return save() })
   await clear(); await add('scan.pdf')
   await step('ocr in app', async () => { await tool('Make searchable'); await go(); return save() })
   await w.click('.head .icon'); await w.click('.head .icon'); await w.locator('.topbar .icon').last().click().catch(() => {}); await shot('19-dark')

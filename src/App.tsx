@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link2, ArrowLeft, ArrowRight, FilePlus, FolderOpen, Moon, Plus, Printer, Save, Search, Share2, Sun, X, FileArchive, FileText, FileSpreadsheet, Presentation, File as FileIcon, Lock, Pin, PinOff, SquareArrowOutUpRight } from 'lucide-react'
+import { Link2, ScanLine, ArrowLeft, ArrowRight, FilePlus, FolderOpen, Moon, Plus, Printer, Save, Search, Share2, Sun, X, FileArchive, FileText, FileSpreadsheet, Presentation, File as FileIcon, Lock, Pin, PinOff, SquareArrowOutUpRight } from 'lucide-react'
 import { engine, setProgress } from './engine/client'
 import type { PageRef } from './engine/core'
 import { zip } from './convert'
@@ -8,12 +8,13 @@ import { type Doc, type Out, load, parsePages, size, stem, uid } from './store'
 import { type Flow, flows as loadFlows, toolOf } from './flow'
 import { type Recent, clearRecents, dropRecent, recents as loadRecents, remember, reopen } from './shelf'
 import { GROUPS, HUE, TOOLS, type Tool, type Vals, defaults, toPdf } from './tools'
-import { Compare, CropSpace, FormSpace, Preview, ScanSpace, type Answers, type Margins, type ScanHandle } from './ui/Spaces'
+import { Compare, CropSpace, FormSpace, Preview, type Answers, type Margins } from './ui/Spaces'
 import { BatchSpace } from './ui/Batch'
 import { FlowSpace } from './ui/Flow'
 import { LinkSpace } from './ui/Link'
 import { MakerSpace } from './ui/Maker'
 import { Read } from './ui/Read'
+import { ScanSpace } from './ui/Scan'
 import { ShareSpace } from './ui/Share'
 import { TocSpace } from './ui/Toc'
 import type { Job } from './ui/job'
@@ -27,7 +28,7 @@ const PRIVATE = new Set(['password', 'image', 'cert'])
 /** These screens work before any file is open. */
 const FREE = new Set(['scan', 'flow', 'batch', 'link', 'share'])
 /** These bring their own work for the main button. */
-const JOBS = new Set(['toc', 'maker', 'flow', 'batch'])
+const JOBS = new Set(['toc', 'maker', 'flow', 'batch', 'scan'])
 const NO_CROP: Margins = { left: 0, top: 0, right: 0, bottom: 0 }
 const ACCEPT: Record<string, string> = { pdf: '', image: 'image/*,.heic,.heif', print: '', none: '' }
 
@@ -61,7 +62,7 @@ export function App() {
   const [linkTo, setLinkTo] = useState<platform.LinkTo | null>(null)
   const job = useRef<Job | null>(null)
   const [dark, setDark] = useState(() => (localStorage.getItem('quire.theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark')
-  const picker = useRef<HTMLInputElement>(null), editor = useRef<EditorHandle | null>(null), scan = useRef<ScanHandle | null>(null), live = useRef(docs)
+  const picker = useRef<HTMLInputElement>(null), editor = useRef<EditorHandle | null>(null), live = useRef(docs)
   live.current = docs
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('quire.theme', dark ? 'dark' : 'light'); platform.setDark(dark) }, [dark])
@@ -144,8 +145,6 @@ export function App() {
       r = [{ name: stem(d.name) + ' cropped.pdf', bytes: await engine.crop(d.id, parsePages(vals.pages, d.pages.length), crop), from: d.bytes.length }]
     } else if (tool!.space === 'form') {
       r = [{ name: stem(d.name) + ' filled.pdf', bytes: await engine.fill(d.id, Object.entries(answers).map(([k, a]) => ({ page: +k.split(':')[0], index: +k.split(':')[1], ...a })), vals.flat), from: d.bytes.length }]
-    } else if (tool!.space === 'scan') {
-      r = [{ name: `Scan ${new Date().toLocaleDateString('en-CA')}.pdf`, bytes: await scan.current!.run({ look: vals.look ?? 'clean', paper: vals.paper ?? 'fit' }, step) }]
     } else r = await tool!.run!({ docs: use, v: vals, step, items: items.map(({ key: _k, ...i }) => i as PageRef), picked: items.flatMap((x, i) => (picked.has(x.key) ? [i] : [])) })
     // Protected files stay protected, so remember how to open the result
     setOuts(r.map(o => ({ ...o, password: o.password ?? d?.password })))
@@ -187,14 +186,13 @@ export function App() {
         case 'batch': return <BatchSpace panel={panel} job={job} />
         case 'link': return <LinkSpace docs={docs} panel={panel} open={openFiles} to={linkTo} />
         case 'share': return <ShareSpace doc={d} panel={panel} pick={() => picker.current?.click()} />
-        case 'scan': return <ScanSpace docs={docs} handle={setScan} panel={panel} pick={() => picker.current?.click()} />
+        case 'scan': return <ScanSpace docs={docs} v={vals} set={setVal} panel={panel} job={job} pick={() => picker.current?.click()} start={flowId === 'camera'} />
         case 'web': return <div className="empty still"><b>{vals.url || 'Web page to PDF'}</b><span>Type an address and Quire prints the page with sharp text and working links.</span></div>
       }
     }
     if (!docs.length) return <Empty tool={tool} open={() => picker.current?.click()} recent={recent} again={again} forget={forget} />
     return <Files docs={docs} fits={fits} tool={tool} close={closeDoc} move={move} unlock={unlock} add={() => picker.current?.click()} />
   }
-  const setScan = useCallback((h: ScanHandle) => { scan.current = h }, [])
 
   const theme = <button className="icon" onClick={() => setDark(!dark)} aria-label={dark ? 'Use light theme' : 'Use dark theme'}>{dark ? <Sun /> : <Moon />}</button>
   return (
@@ -213,7 +211,7 @@ export function App() {
         {outs && <Results outs={outs} save={o => saveOuts([o])} />}{busy && <div className="busy" role="status"><b>{busy.text}</b><progress max={1} value={busy.n || undefined} /></div>}{over && <div className="dropping">Drop to add</div>}</main>
       <aside className="drawer">
         {!tool ? <>
-          <header className="brand"><h1>Quire</h1><span className="push" />{theme}</header>
+          <header className="brand"><h1>Quire</h1><span className="push" /><button className="scan-now" onClick={() => openTool(toolOf('scan'), 'camera')}><ScanLine /> Scan</button>{theme}</header>
           <label className="search"><Search /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="What do you need to do?" aria-label="Find a tool" onKeyDown={e => { if (e.key === 'Enter' && shown[0]) void openTool(shown[0]) }} /></label>
           {error && <p className="error" role="alert">{error}</p>}
           <nav className="tools">{['Pinned', ...GROUPS].map(g => {
@@ -245,7 +243,6 @@ export function App() {
               <div ref={setPanel} className="panel" />
               {tool.space === 'pages' && enough && <><p className="tip">{{ organise: 'Tap pages to pick them. Drag to reorder; on a touch screen, hold first. Shift-click picks a run.', extract: 'Tap the pages you want to keep.', remove: 'Tap the pages you want to delete.', rotate: 'Turn every page, or tap some first to turn only those.' }[tool.id]}</p>
                 {tool.id === 'organise' && <button className="ghost" onClick={() => picker.current?.click()}><FilePlus /> Add pages from another file</button>}</>}
-              {tool.space === 'scan' && <Options v={{ look: 'clean', paper: 'fit', ...vals }} set={setVal} opts={[{ key: 'look', type: 'choice', label: 'Look', def: 'clean', items: [['clean', 'Clean colour'], ['bw', 'Black and white'], ['photo', 'As photographed']] }, { key: 'paper', type: 'choice', label: 'Page size', def: 'fit', items: [['fit', 'Same as photo'], ['a4', 'A4']] }]} />}
               {tool.opts && <Options opts={tool.opts} v={vals} set={setVal} />}
             </div>
             {error && <p className="error" role="alert">{error}</p>}

@@ -1,5 +1,6 @@
 // Screenshots for the website, taken from the real interface. Also writes the tool list the site shows.
 // Usage: node scripts/site-shots.mjs <folder with the two demo PDFs> [local share site] [its password]
+// Set SCAN to a photo of paper and FEED to a camera feed (test/scenes.py, test/feed.py) to redo the scanner pictures
 import { chromium } from 'playwright-core'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -25,6 +26,12 @@ const run = async (name, size, dark) => {
 }
 const src = fs.readFileSync('src/tools.ts', 'utf8'), all = [...src.matchAll(/id: '\w+', name: '([^']+)', hint: '([^']+)', icon: \w+, group: '([^']+)'/g)], hue = Object.fromEntries([...src.match(/HUE[^{]*\{([^}]*)/)[1].matchAll(/'?(\w[\w ]*?)'?: '(\w+)'/g)].map(m => [m[1], m[2]]))
 fs.writeFileSync('web/lib/tools.json', JSON.stringify(Object.entries(hue).map(([group, h]) => ({ group, hue: h, tools: all.filter(m => m[3] === group).map(m => [m[1], m[2]]) })), null, 1) + '\n')
+async function scans() {
+  const O = path.resolve(process.env.FEED), b = await chromium.launch({ channel: 'msedge', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-video-capture=' + O] }), url = `http://127.0.0.1:${srv.address().port}/`
+  const open = async size => { const w = await (await b.newContext({ viewport: size, deviceScaleFactor: 2, isMobile: size.width < 700, hasTouch: size.width < 700 })).newPage(); w.setDefaultTimeout(15000); await w.goto(url); await w.waitForSelector('.tools'); return w }
+  const d = await open({ width: 1320, height: 830 }); await d.locator('.tools li button.tool', { hasText: 'Scan documents' }).click(); await d.setInputFiles('input[type=file][multiple]', process.env.SCAN.split('|')); await d.waitForFunction(n => document.querySelectorAll('.reel li').length === n && !document.querySelector('.wait'), process.env.SCAN.split('|').length); await d.click('.matbar >> text=Edges'); await d.waitForTimeout(500); await d.screenshot({ path: 'web/public/shots/desk-scan.png' })
+  const p = await open({ width: 390, height: 844 }); await p.click('.scan-now'); await p.waitForSelector('.cam polygon'); await p.waitForFunction(() => /Done, 1/.test(document.querySelector('.cam-done').textContent)); await p.waitForSelector('.cam-done img'); await p.waitForFunction(() => document.querySelector('.cam-say').textContent === 'Hold still' && document.querySelector('.cam polygon')); await p.screenshot({ path: 'web/public/shots/phone-scan.png' }); await b.close()
+}
 async function shared() {
   const O = site + '/api/owner/', post = (u, b, h = {}) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(b) }).then(r => r.json())
   const { pass } = await post(O + 'login', { password: pw, app: true }), A = { authorization: 'Bearer ' + pass }, bytes = fs.readFileSync(F[0])
@@ -41,5 +48,5 @@ async function shared() {
   }
   await fetch(O + 'links/' + link.slug, { method: 'DELETE', headers: A })
 }
-await Promise.all([site && shared(), run('desk', { width: 1320, height: 830 }), run('phone', { width: 390, height: 844 }), run('dark', { width: 1320, height: 830 }, true)])
+await Promise.all([site && shared(), process.env.SCAN && scans(), run('desk', { width: 1320, height: 830 }), run('phone', { width: 390, height: 844 }), run('dark', { width: 1320, height: 830 }, true)])
 await br.close(); srv.close()

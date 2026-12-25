@@ -1071,18 +1071,23 @@ export function convertToPdf(id: string, progress?: Progress) {
   return copy(buf)
 }
 
-export function warp(bytes: Bytes, corners: [number, number][], maxSide = 3500) {
-  const im = new mupdf.Image(bytes)
-  let pix = im.toPixmap()
-  if (!pix.getColorSpace()?.isRGB()) pix = pix.convertToColorSpace(mupdf.ColorSpace.DeviceRGB)
-  const d = (a: number, b: number) => Math.hypot(corners[a][0] - corners[b][0], corners[a][1] - corners[b][1])
-  let w = Math.max(d(0, 1), d(3, 2)), h = Math.max(d(0, 3), d(1, 2))
-  const k = Math.min(1, maxSide / Math.max(w, h))
-  w = Math.max(8, Math.round(w * k)); h = Math.max(8, Math.round(h * k))
-  const out = pix.warp(corners, w, h)
-  const jpg = out.asJPEG(95, false).slice()
-  pix.destroy(); out.destroy(); im.destroy()
-  return jpg
+/** ID cards two to an A4 sheet, front above back, at the size of the real card. */
+export function cards(list: { bytes: Bytes }[]) {
+  const pdf = new mupdf.PDFDocument(), long = (85.6 / 25.4) * 72, short = (54 / 25.4) * 72
+  for (let i = 0; i < list.length; i += 2) {
+    const own: Record<string, unknown> = {}
+    let draw = ''
+    list.slice(i, i + 2).forEach((it, k) => {
+      const im = new mupdf.Image(it.bytes), w = im.getWidth(), h = im.getHeight(), [bw, bh] = w >= h ? [long, short] : [short, long], z = Math.min(bw / w, bh / h)
+      own['I' + k] = pdf.addImage(im)
+      draw += `q ${nums(w * z, 0, 0, h * z, (595.28 - w * z) / 2, (k ? 255 : 587) - (h * z) / 2)} cm /I${k} Do Q\n`
+      im.destroy()
+    })
+    pdf.insertPage(-1, pdf.addPage([0, 0, 595.28, 841.89], 0, { XObject: own as any }, draw))
+  }
+  const out = save(pdf, 'compress')
+  pdf.destroy()
+  return out
 }
 
 // ---------- forms ----------

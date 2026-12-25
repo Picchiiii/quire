@@ -13,16 +13,17 @@ All your PDF work on one desk. A free PDF app for Windows and Android with 50 to
 ## Install
 Get both files from the [latest release](../../releases/latest).
 
-- **Windows:** run `Quire-Setup-1.2.0.exe`. It isn't code-signed, so SmartScreen may ask: More info, then Run anyway.
+- **Windows:** run `Quire-Setup-1.3.0.exe`. It isn't code-signed, so SmartScreen may ask: More info, then Run anyway.
 - **Android 8 or later:** open `Quire.apk` on the phone, or run `adb install -r Quire.apk` with USB debugging on.
 
 ## What it does
+- **Scan:** point the phone at paper and Quire finds the page, takes the picture when it holds still, straightens it and clears shadows. On the laptop, drop in photos (or use the webcam) for the same result. Five looks, ID cards at real size, PDF or JPG, searchable text.
 - **Save time:** workflows (a saved chain of tools), whole-folder runs on Windows, share links, and sending files between phone and laptop over your own Wi-Fi.
 - **Arrange pages:** merge, split, organise, extract, remove, rotate, crop, pages per sheet, booklet, page size.
 - **Write and sign:** edit text and images, draw, sign, fill in and create forms, watermark, page numbers, headers, certificate signatures.
 - **Read and study:** highlights, notes with a Word summary, reading aloud, bookmarks, compare.
 - **Shrink and fix:** compress, OCR in ten languages, repair, greyscale, flatten, PDF/A-2b.
-- **Convert:** Word, PowerPoint, Excel, images, scans, web pages, Markdown and EPUB into PDF; PDF into Word, Excel, PowerPoint, images and text.
+- **Convert:** Word, PowerPoint, Excel, images, web pages, Markdown and EPUB into PDF; PDF into Word, Excel, PowerPoint, images and text.
 - **Protect:** AES-256 passwords, true redaction, hidden-data removal.
 
 ## Share links
@@ -45,6 +46,7 @@ The laptop serves one random address while the link screen is open. Files are en
 - Merging, splitting, reordering, rotating, cropping, numbering, watermarking, signing and locking edit the PDF's structure. Text stays text and photos keep their original bytes.
 - Only these lower quality, and only when chosen: Compress (Balanced, Smallest, Fit a size limit), PDF to images as JPG, and Portfolio images.
 - Images to PDF stores JPGs exactly as they are.
+- Scans keep the photo's resolution, up to 5,000 pixels on the long side, and are saved once as a high-quality JPG. The Original look with Whole photo keeps the photo's own bytes.
 
 ## Build
 Needs Node 24, JDK 17 and Android SDK 36.
@@ -58,13 +60,14 @@ Needs Node 24, JDK 17 and Android SDK 36.
 - `src/engine/extra.ts`: bookmarks, notes, forms, signature fields and PDF/A
 - `src/sign.ts`, `src/wire.ts`: certificates; link encryption
 - `src/flow.ts`, `src/shelf.ts`: workflows; what is remembered on the device
+- `src/scan/`: finding the page, straightening it and the scan looks, in their own worker
 - `src/convert.ts`: Office, text, image and OCR conversions
 - `src/tools.ts`: the tool list. Add a tool here and it appears in both apps
 - `src/ui/`: work surfaces such as the page grid, editor and scanner
 - `electron/`: Windows shell and the Microsoft Office bridge
 - `src/share.ts`, `web/`: share links; the website and sharing service (Next.js)
 - `android/`: Android shell (one Java activity)
-- `test/`: `sh test/run.sh <folder>` checks the engine; `node test/app.mjs <fixtures> <output>` drives the Windows app, `test/new.mjs` the 1.1 features, `test/langs.mjs` the OCR languages. `test/android.mjs` drives an emulator and refuses real phones. `test/share.mjs` checks sharing and `test/site.mjs` checks the website at 14 screen sizes. Set `VERAPDF` to a veraPDF launcher to validate PDF/A
+- `test/`: `sh test/run.sh <folder>` checks the engine; `node test/app.mjs <fixtures> <output>` drives the Windows app, `test/new.mjs` the 1.1 features, `test/langs.mjs` the OCR languages. `test/android.mjs` drives an emulator and refuses real phones. `test/share.mjs` checks sharing and `test/site.mjs` checks the website at 14 screen sizes. For the scanner: `test/scenes.py` makes photos with known corners, `test/find.mjs` scores the page finder on them, `test/flat.mjs` checks proportions and looks, `test/scan.mjs` drives the Windows app with a pretend camera, and `test/droid-scan.mjs` an emulator. Set `VERAPDF` to a veraPDF launcher to validate PDF/A
 
 ## Made by
 Priyansh Singh, civil engineering student and developer. [Portfolio](https://picchiii-portfolio.vercel.app)

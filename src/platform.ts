@@ -46,6 +46,8 @@ interface Droid {
   hush(): void
   visit(url: string): void
   shareText(text: string): void
+  camera(cb: string): void
+  appSettings(): void
 }
 declare global { interface Window { quireDesk?: Desk; QuireDroid?: Droid; quireIncoming?: () => void; quireBack?: () => boolean; quireLink?: () => void; quireCb?: Record<string, (ok: string, err: string) => void> } }
 
@@ -110,6 +112,9 @@ export async function share(files: OutFile[]) {
 }
 /** Opens a web address in the person's own browser. */
 export function visit(url: string) { if (droid) droid.visit(url); else window.open(url, '_blank', 'noopener') }
+/** Asks the phone for the camera. Elsewhere the browser asks by itself. */
+export const mayUseCamera = async () => !droid || (await ask(cb => droid.camera(cb), 600000)) === 'yes'
+export const appSettings = () => droid?.appSettings()
 export const shareText = (text: string) => droid?.shareText(text)
 export function openSaved(path: string) { if (desk) desk.openPath(path); else droid?.openSaved(path) }
 export function reveal(path: string) { desk?.reveal(path) }

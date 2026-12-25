@@ -3,6 +3,8 @@
     <!-- Used only by "Web page to PDF" and the Wi-Fi link to your laptop -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Only for "Scan documents", and only while its camera view is open -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries><intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
     <!-- Plain http is needed for the laptop link. It only goes to private addresses, and what it carries is encrypted first (see src/wire.ts) -->
