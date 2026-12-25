@@ -13,7 +13,7 @@ All your PDF work on one desk. A free PDF app for Windows and Android with 50 to
 ## Install
 Get both files from the [latest release](../../releases/latest).
 
-- **Windows:** run `Quire-Setup-1.3.0.exe`. It isn't code-signed, so SmartScreen may ask: More info, then Run anyway.
+- **Windows:** run `Quire-Setup-1.3.1.exe`. It isn't code-signed, so SmartScreen may ask: More info, then Run anyway.
 - **Android 8 or later:** open `Quire.apk` on the phone, or run `adb install -r Quire.apk` with USB debugging on.
 
 ## What it does

@@ -9,6 +9,16 @@ type Props = { count: number; last?: string; card: boolean; setCard: (b: boolean
 type Seen = { at: Pt[]; sign: Float32Array }
 const HOLD = 850, off = (a: Pt[], b: Pt[]) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])))
 
+/** Android hands back a thumbnail unless a size is asked for. 20 megapixels is plenty for a page, and more only makes phones slow. */
+async function biggest(track: MediaStreamTrack) {
+  try {
+    const c = await new (window as any).ImageCapture(track).getPhotoCapabilities(), w = c.imageWidth?.max, h = c.imageHeight?.max
+    if (!w || !h) return {}
+    const k = Math.min(1, Math.sqrt(20e6 / (w * h)))
+    return { imageWidth: Math.floor(w * k), imageHeight: Math.floor(h * k) }
+  } catch { return {} }
+}
+
 export function Camera({ count, last, card, setCard, once, shot, close, pick }: Props) {
   const box = useRef<HTMLDialogElement>(null), video = useRef<HTMLVideoElement>(null), app = useRef<HTMLInputElement>(null)
   const [auto, setAuto] = useState(() => localStorage.getItem('quire.scan.auto') !== 'off'), [torch, setTorch] = useState<boolean | null>(null)
@@ -21,6 +31,7 @@ export function Camera({ count, last, card, setCard, once, shot, close, pick }: 
     let stream: MediaStream | null = null, stop = false
     const L = live.current, v = video.current!
     let prev: Pt[] | null = null, since = 0, frames = 0, gone = 0, taken = null as Seen | null, seen = null as Seen | null
+    let full: Promise<object> = Promise.resolve({})
     L.busy = false; setFault(''); setTorch(null)
 
     L.take = async () => {
@@ -30,7 +41,7 @@ export function Camera({ count, last, card, setCard, once, shot, close, pick }: 
         const track = stream.getVideoTracks()[0]
         let b: Blob | null = null
         // A real photo is far sharper than a video frame. Some phones can't take one here, so a frame is the fallback
-        if ('ImageCapture' in window) b = await Promise.race([new (window as any).ImageCapture(track).takePhoto().catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 4000))])
+        if ('ImageCapture' in window) b = await Promise.race([full.then(o => new (window as any).ImageCapture(track).takePhoto(o)).catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 7000))])
         const frame = !b?.size || await createImageBitmap(b).then(p => { const small = p.width * p.height < v.videoWidth * v.videoHeight; p.close(); return small }, () => true)
         if (frame) { const c = new OffscreenCanvas(v.videoWidth, v.videoHeight); c.getContext('2d')!.drawImage(v, 0, 0); b = await c.convertToBlob({ type: 'image/jpeg', quality: 0.96 }) }
         if (stop) return
@@ -48,6 +59,7 @@ export function Camera({ count, last, card, setCard, once, shot, close, pick }: 
       const track = stream.getVideoTracks()[0]
       // Android takes the camera away when you switch apps
       track.onended = () => { if (!stop) setTries(n => n + 1) }
+      full = biggest(track)
       v.srcObject = stream
       await v.play().catch(() => {})
       if ((track.getCapabilities?.() as any)?.torch) setTorch(false)
