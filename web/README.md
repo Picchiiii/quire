@@ -3,12 +3,12 @@
 The website at `/`, shared PDFs at `/p/<link>`, and the owner's desk at `/desk`. Next.js on Vercel, with one private Blob store and no database.
 
 ## Set up
-1. Create a Vercel project with this folder as its root and connect a **private** Blob store, which adds `BLOB_READ_WRITE_TOKEN`.
+1. Import the GitHub repo into Vercel, set the project's Root Directory to `web`, and connect a **private** Blob store, which adds `BLOB_READ_WRITE_TOKEN`.
 2. Add `ADMIN_PASSWORD` and `SESSION_SECRET` (see `.env.example`).
-3. Run `vercel deploy --prod` in this folder.
+3. Push to `main`. Vercel builds and publishes every push; other branches get a preview address.
 4. If the address isn't `quire-pdf.vercel.app`, change it in `../src/share.ts`, `../vite.config.ts` and `app/page.jsx`, then rebuild the apps.
 
-**Change the password:** update `ADMIN_PASSWORD` in Vercel and deploy again. Every signed-in device is signed out.
+**Change the password:** update `ADMIN_PASSWORD` in Vercel, then redeploy from its dashboard. Every signed-in device is signed out.
 
 **Run it here:** set the two variables, then `npm run dev`. Without a Blob token, files are kept in `.data`.
 
