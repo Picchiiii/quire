@@ -1,0 +1,250 @@
+[
+ {
+  "group": "Save time",
+  "hue": "magenta",
+  "tools": [
+   [
+    "Workflows",
+    "Run several tools in one go"
+   ],
+   [
+    "Whole folder",
+    "Run a tool on every PDF in a folder"
+   ],
+   [
+    "Share a link",
+    "Let others view, comment or sign online"
+   ],
+   [
+    "Phone and laptop",
+    "Send files over your own Wi-Fi"
+   ]
+  ]
+ },
+ {
+  "group": "Arrange pages",
+  "hue": "green",
+  "tools": [
+   [
+    "Merge",
+    "Join several files into one PDF"
+   ],
+   [
+    "Split",
+    "Cut one PDF into several"
+   ],
+   [
+    "Organise",
+    "Drag, turn, copy, delete and add pages"
+   ],
+   [
+    "Extract pages",
+    "Keep only the pages you pick"
+   ],
+   [
+    "Remove pages",
+    "Delete the pages you pick"
+   ],
+   [
+    "Rotate",
+    "Turn some or all pages"
+   ],
+   [
+    "Crop",
+    "Trim margins off pages"
+   ],
+   [
+    "Pages per sheet",
+    "Fit 2 to 16 pages on each sheet"
+   ],
+   [
+    "Booklet",
+    "Print, fold and staple"
+   ],
+   [
+    "Change page size",
+    "Fit every page to A4, Letter…"
+   ]
+  ]
+ },
+ {
+  "group": "Write and sign",
+  "hue": "ink",
+  "tools": [
+   [
+    "Edit PDF",
+    "Change text, add images, draw, highlight"
+   ],
+   [
+    "Sign",
+    "Draw, type or import your signature"
+   ],
+   [
+    "Fill in a form",
+    "Type into form fields"
+   ],
+   [
+    "Watermark",
+    "Stamp text or a logo across pages"
+   ],
+   [
+    "Page numbers",
+    "Number pages your way"
+   ],
+   [
+    "Header and footer",
+    "Add a title, date or file name"
+   ],
+   [
+    "Create a form",
+    "Add boxes people can fill in"
+   ],
+   [
+    "Sign with a certificate",
+    "Lets others check nothing has changed"
+   ]
+  ]
+ },
+ {
+  "group": "Read and study",
+  "hue": "olive",
+  "tools": [
+   [
+    "Read",
+    "Highlight, take notes, or listen"
+   ],
+   [
+    "Bookmarks",
+    "Build or edit the table of contents"
+   ],
+   [
+    "Compare",
+    "See what changed between two PDFs"
+   ]
+  ]
+ },
+ {
+  "group": "Shrink and fix",
+  "hue": "amber",
+  "tools": [
+   [
+    "Compress",
+    "Make the file smaller"
+   ],
+   [
+    "Make searchable",
+    "Read text in scans (OCR)"
+   ],
+   [
+    "Repair",
+    "Rebuild a damaged file"
+   ],
+   [
+    "Greyscale",
+    "Remove colour, keep text sharp"
+   ],
+   [
+    "Flatten",
+    "Fix comments and form answers in place"
+   ],
+   [
+    "PDF/A for archiving",
+    "The long-term format some offices ask for"
+   ]
+  ]
+ },
+ {
+  "group": "Turn into PDF",
+  "hue": "sky",
+  "tools": [
+   [
+    "Images to PDF",
+    "JPG, PNG, WebP or HEIC"
+   ],
+   [
+    "Scan to PDF",
+    "Photograph paper, straighten and clean"
+   ],
+   [
+    "Word to PDF",
+    "DOCX, DOC, RTF or ODT"
+   ],
+   [
+    "PowerPoint to PDF",
+    "PPTX or PPT slides"
+   ],
+   [
+    "Excel to PDF",
+    "XLSX, XLS or CSV"
+   ],
+   [
+    "Web page to PDF",
+    "Save any address as a PDF"
+   ],
+   [
+    "Text or book to PDF",
+    "HTML, Markdown, TXT or EPUB"
+   ]
+  ]
+ },
+ {
+  "group": "Get out of PDF",
+  "hue": "violet",
+  "tools": [
+   [
+    "PDF to images",
+    "JPG or PNG at the sharpness you choose"
+   ],
+   [
+    "Portfolio images",
+    "600 dpi JPGs, each under 4 MB"
+   ],
+   [
+    "Pull out pictures",
+    "Save the original images inside"
+   ],
+   [
+    "PDF to Word",
+    "An editable DOCX"
+   ],
+   [
+    "PDF to Excel",
+    "Tables into rows and columns"
+   ],
+   [
+    "PDF to PowerPoint",
+    "One slide per page"
+   ],
+   [
+    "PDF to text",
+    "Plain text or Markdown"
+   ]
+  ]
+ },
+ {
+  "group": "Protect",
+  "hue": "red",
+  "tools": [
+   [
+    "Add password",
+    "Encrypt with AES-256"
+   ],
+   [
+    "Remove password",
+    "For files you can already open"
+   ],
+   [
+    "Redact",
+    "Permanently delete private details"
+   ],
+   [
+    "Remove hidden data",
+    "Author, scripts, attachments, history"
+   ],
+   [
+    "Edit details",
+    "Title, author and keywords"
+   ]
+  ]
+ }
+]

@@ -1,0 +1,73 @@
+# Quire
+
+All your PDF work on one desk. A free PDF app for Windows and Android with 50 tools that run on your own device, and share links you control.
+
+**[quire-pdf.vercel.app](https://quire-pdf.vercel.app)**
+
+![Quire on Windows, with two PDFs open on the mat](web/public/shots/desk-home.webp)
+
+| Read and take notes | Share with a link |
+| --- | --- |
+| ![Highlights and notes beside a page](web/public/shots/desk-read.webp) | ![A shared PDF in the browser, with comments](web/public/shots/shared-desk.webp) |
+
+## Install
+Get both files from the [latest release](../../releases/latest).
+
+- **Windows:** run `Quire-Setup-1.2.0.exe`. It isn't code-signed, so SmartScreen may ask: More info, then Run anyway.
+- **Android 8 or later:** open `Quire.apk` on the phone, or run `adb install -r Quire.apk` with USB debugging on.
+
+## What it does
+- **Save time:** workflows (a saved chain of tools), whole-folder runs on Windows, share links, and sending files between phone and laptop over your own Wi-Fi.
+- **Arrange pages:** merge, split, organise, extract, remove, rotate, crop, pages per sheet, booklet, page size.
+- **Write and sign:** edit text and images, draw, sign, fill in and create forms, watermark, page numbers, headers, certificate signatures.
+- **Read and study:** highlights, notes with a Word summary, reading aloud, bookmarks, compare.
+- **Shrink and fix:** compress, OCR in ten languages, repair, greyscale, flatten, PDF/A-2b.
+- **Convert:** Word, PowerPoint, Excel, images, scans, web pages, Markdown and EPUB into PDF; PDF into Word, Excel, PowerPoint, images and text.
+- **Protect:** AES-256 passwords, true redaction, hidden-data removal.
+
+## Share links
+Sharing is the only tool that uploads a document, and only the one you pick. The PDF goes to your own private Vercel storage and gets a link like `/p/k3m...`.
+
+- **Limits you choose:** password, end date, view limit, view only, and the viewer's name printed on every page. Each one is off, or unlimited, until you set it.
+- **Viewers can:** comment, copy text, sign and send back, fill in a form and send back.
+- **You can:** see views, comments and returned copies, export form answers, replace the file behind the same link, or turn it off. Do it in the app or at `/desk`.
+- **View only has limits:** it hides saving and printing. It can't stop screenshots, and someone technical could still capture the file.
+
+Only the owner password can create links. [web/README.md](web/README.md) covers setup, storage limits and changing the password.
+
+## What Quire remembers
+Kept on the device only: recent files (Clear on the start screen removes them), workflows, drawn signatures, tool settings and unsaved notes. On Windows, recent files are only remembered by location. Android doesn't give apps a lasting location, so Quire keeps private copies of up to 12 files there. Certificates and passwords are never stored. After you sign in to sharing, the app keeps a pass for 180 days, not the password.
+
+## The Wi-Fi link
+The laptop serves one random address while the link screen is open. Files are encrypted with a key that is only in the QR code, so others on the network can't read them. The phone's browser gets its page over plain http, though, so use your own Wi-Fi or hotspot and not a public network.
+
+## What happens to quality
+- Merging, splitting, reordering, rotating, cropping, numbering, watermarking, signing and locking edit the PDF's structure. Text stays text and photos keep their original bytes.
+- Only these lower quality, and only when chosen: Compress (Balanced, Smallest, Fit a size limit), PDF to images as JPG, and Portfolio images.
+- Images to PDF stores JPGs exactly as they are.
+
+## Build
+Needs Node 24, JDK 17 and Android SDK 36.
+
+    npm install
+    npm run windows     # release\Quire-Setup-*.exe
+    npm run android     # android\app\build\outputs\apk\release\app-release.apk
+
+## Layout
+- `src/engine/core.ts`: every PDF operation, running MuPDF in a worker
+- `src/engine/extra.ts`: bookmarks, notes, forms, signature fields and PDF/A
+- `src/sign.ts`, `src/wire.ts`: certificates; link encryption
+- `src/flow.ts`, `src/shelf.ts`: workflows; what is remembered on the device
+- `src/convert.ts`: Office, text, image and OCR conversions
+- `src/tools.ts`: the tool list. Add a tool here and it appears in both apps
+- `src/ui/`: work surfaces such as the page grid, editor and scanner
+- `electron/`: Windows shell and the Microsoft Office bridge
+- `src/share.ts`, `web/`: share links; the website and sharing service (Next.js)
+- `android/`: Android shell (one Java activity)
+- `test/`: `sh test/run.sh <folder>` checks the engine; `node test/app.mjs <fixtures> <output>` drives the Windows app, `test/new.mjs` the 1.1 features, `test/langs.mjs` the OCR languages. `test/android.mjs` drives an emulator and refuses real phones. `test/share.mjs` checks sharing and `test/site.mjs` checks the website at 14 screen sizes. Set `VERAPDF` to a veraPDF launcher to validate PDF/A
+
+## Made by
+Priyansh Singh, civil engineering student and developer. [Portfolio](https://picchiii-portfolio.vercel.app)
+
+## Licence
+[AGPL-3.0](LICENSE). MuPDF is AGPL-3.0, so Quire is too. Using it yourself is free. If you give the app to others, give them the source as well; a closed-source release needs a commercial MuPDF licence from Artifex.

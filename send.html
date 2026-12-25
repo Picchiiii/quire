@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Quire link</title>
+</head>
+<body>
+<main>
+  <h1>Quire</h1>
+  <p id="state" role="status">Connecting to your laptop…</p>
+  <a id="app" class="go" hidden>Open in the Quire app</a>
+  <section id="ready" hidden>
+    <h2>Send to the laptop</h2>
+    <button id="pick" class="go">Choose files</button>
+    <input id="files" type="file" multiple hidden>
+    <ul id="sent"></ul>
+    <h2>From the laptop</h2>
+    <ul id="offers"></ul>
+  </section>
+</main>
+<script type="module" src="/src/send.ts"></script>
+</body>
+</html>

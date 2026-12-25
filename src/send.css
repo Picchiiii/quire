@@ -1,0 +1,8 @@
+:root { --ground: #f3f6f4; --raise: #fff; --ink: #10261f; --dim: #54695f; --line: #d3ded8; --green: #0e5a4a; color-scheme: light dark }
+@media (prefers-color-scheme: dark) { :root { --ground: #14201c; --raise: #1d2c27; --ink: #e8f0ec; --dim: #9db3a9; --line: #30433c; --green: #7fd0b8 } }
+* { box-sizing: border-box } [hidden] { display: none !important }
+body { margin: 0; font: 17px/1.5 system-ui, sans-serif; background: var(--ground); color: var(--ink) }
+main { max-width: 520px; margin: auto; padding: 28px 20px 60px }
+h1 { color: var(--green); font-size: 32px; letter-spacing: -.03em; margin: 0 } h2 { font-size: 20px; margin: 34px 0 12px } p { color: var(--dim); margin: 6px 0 20px }
+.go { display: block; width: 100%; padding: 17px; border: 0; border-radius: 14px; background: #ffcb2e; color: #2b2100; font: 700 18px system-ui, sans-serif; text-align: center; text-decoration: none; margin-bottom: 14px } .go:focus-visible, li button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px } li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--raise); border: 1px solid var(--line) } li span { flex: 1; min-width: 0; overflow-wrap: anywhere } li small { display: block; color: var(--dim) } li button { flex: none; padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--green); background: none; color: var(--green); font: 600 16px system-ui, sans-serif }

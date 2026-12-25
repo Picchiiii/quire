@@ -1,0 +1,27 @@
+/* Quire looks like a desk: a green cutting mat for the work, a yellow marker for what matters. */
+:root {
+  --mat: #0e5a4a; --mat-deep: #0a473a; --mat-line: rgb(255 255 255 / .04); --mat-ink: #e6f3ee; --mat-dim: #a9cfc3;
+  --ground: #f1f5f2; --raise: #fff; --ink: #10261f; --dim: #54695f; --line: #d3ded8; --press: #e0eae4;
+  --marker: #ffcb2e; --on-marker: #2b2100; --green: #0e5a4a; --bad: #a92a20; --bad-bg: #fbe6e3;
+  --font: 'Archivo Variable', 'Segoe UI', 'Noto Sans', sans-serif;
+  --h-green: #0f7a5f; --h-ink: #2d5bc4; --h-olive: #5d7a1c; --h-amber: #b0620f; --h-sky: #0a7ea4; --h-violet: #7c4cc0; --h-red: #bf3b30; --h-magenta: #b23a78;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --mat: #0b4539; --mat-deep: #07332a; --ground: #14201c; --raise: #1d2c27; --ink: #e8f0ec; --dim: #9db3a9; --line: #30433c; --press: #283a34;
+  --green: #7fd0b8; --bad: #ffb0a6; --bad-bg: #47211d; color-scheme: dark;
+  --h-green: #6fd3b3; --h-ink: #9ab8ff; --h-olive: #b9d36f; --h-amber: #f3b26a; --h-sky: #74cdec; --h-violet: #c8a8f7; --h-red: #ff9d92; --h-magenta: #f79fc8;
+} }
+*, ::before, ::after { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; font: 16px/1.5 var(--font); color: var(--ink); background: var(--ground); -webkit-tap-highlight-color: transparent }
+button, input, select, textarea { font: inherit; color: inherit }
+button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation }
+button:disabled { opacity: .45; cursor: default }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0 } ul, ol { list-style: none } a { color: inherit } img { max-width: 100% }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; border-radius: 6px } .mat :focus-visible { outline-color: var(--marker) }
+svg.lucide { width: 19px; height: 19px; stroke-width: 1.9; flex: none }
+.mat { color: var(--mat-ink); border-radius: 20px; background: radial-gradient(120% 90% at 18% 0, rgb(255 255 255 / .09), transparent 60%), linear-gradient(var(--mat-line) 1px, transparent 1px) -1px -1px / 44px 44px, linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) -1px -1px / 44px 44px, var(--mat) }
+.logo { display: inline-flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 780; font-stretch: 118%; letter-spacing: -.03em; color: var(--green); text-decoration: none } .logo svg { width: 30px; height: 30px } .logo .sheet1 { fill: #fff; stroke: #0e5a4a; stroke-width: 1.6 } .mat .logo { color: #fff }
+.go { min-height: 48px; padding: 0 20px; border-radius: 13px; background: var(--marker); color: var(--on-marker); font-weight: 660; display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none } .go:hover:not(:disabled) { background: #ffd75c }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important } }

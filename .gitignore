@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+public/ocr/core/
+public/ocr/lang/
+public/ocr/worker.min.js
+android/.gradle/
+android/**/build/
+android/local.properties
+*.log
+web/.data/
+__pycache__/

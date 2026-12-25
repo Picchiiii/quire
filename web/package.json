@@ -1,0 +1,24 @@
+{
+  "name": "quire-web",
+  "version": "1.2.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Quire's website and its PDF sharing service",
+  "scripts": {
+    "assets": "node scripts/assets.mjs",
+    "dev": "npm run assets && next dev",
+    "build": "npm run assets && next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@vercel/blob": "^3.0.1",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

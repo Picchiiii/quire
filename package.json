@@ -1,0 +1,99 @@
+{
+  "name": "quire",
+  "productName": "Quire",
+  "version": "1.2.0",
+  "description": "Offline PDF workbench for Windows and Android",
+  "author": "Quire",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@noble/ciphers": "^2.5.0",
+    "@tesseract.js-data/ben": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/guj": "^1.0.0",
+    "@tesseract.js-data/hin": "^1.0.0",
+    "@tesseract.js-data/kan": "^1.0.0",
+    "@tesseract.js-data/mar": "^1.0.0",
+    "@tesseract.js-data/pan": "^1.0.0",
+    "@tesseract.js-data/tam": "^1.0.0",
+    "@tesseract.js-data/tel": "^1.0.0",
+    "@tesseract.js-data/urd": "^1.0.0",
+    "@vercel/blob": "^3.0.1",
+    "diff": "^10.0.1",
+    "docx": "^9.20.0",
+    "docx-preview": "^0.4.1",
+    "exceljs": "^4.4.0",
+    "heic2any": "^0.0.4",
+    "jszip": "^3.10.2",
+    "lucide-react": "^1.96.0",
+    "marked": "^18.4.4",
+    "mupdf": "^1.28.6",
+    "node-forge": "^1.4.5",
+    "pptx-preview": "^1.0.7",
+    "pptxgenjs": "^4.0.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node-forge": "^1.3.14",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "scripts": {
+    "assets": "node scripts/ocr-assets.mjs",
+    "build": "npm run assets && tsc -p . && vite build",
+    "start": "npm run build && electron .",
+    "windows": "npm run build && electron-builder --win",
+    "android": "npm run build && cd android && java -Djava.net.preferIPv4Stack=true -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain assembleRelease"
+  },
+  "build": {
+    "appId": "app.quire",
+    "productName": "Quire",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "!node_modules/**"
+    ],
+    "asarUnpack": [
+      "electron/office.ps1"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "electron/icon.ico",
+      "artifactName": "Quire-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "PDF document",
+        "role": "Editor"
+      }
+    ]
+  }
+}

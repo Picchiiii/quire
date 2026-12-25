@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.quire'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig { applicationId 'app.quire'; minSdk 26; targetSdk 36; versionCode 3; versionName '1.2.0' }
+    // The web build is the same one the Windows app ships
+    sourceSets.main.assets.srcDirs = [file('../../dist')]
+    androidResources { noCompress 'wasm', 'gz'; ignoreAssetsPattern '!.git' }
+    // Signed with the local debug key: fine for installing on your own phone, not for the Play Store
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.core:core:1.16.0'
+}
