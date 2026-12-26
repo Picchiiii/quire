@@ -1,8 +1,0 @@
-{
-  "versionName": "1.4.0",
-  "versionCode": 6,
-  "size": 34750726,
-  "sha256": "9c650ea1a032fcfd6008a9a16a5709f44a69aa39b8e6b1db55a03ddc3df7ef81",
-  "url": "https://quire-pdf.vercel.app/update/Quire.apk",
-  "notes": "Quire now tells you when a new version is out, and installs it after checking the download.\nSettings has Check for updates and an Automatic updates switch."
-}
