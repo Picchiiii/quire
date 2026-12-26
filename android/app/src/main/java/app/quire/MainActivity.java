@@ -52,6 +52,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -79,7 +80,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        for (String d : new String[]{"out", "in", "camera"}) wipe(new File(getCacheDir(), d));
+        for (String d : new String[]{"out", "in", "camera", "update"}) wipe(new File(getCacheDir(), d));
 
         loader = new WebViewAssetLoader.Builder()
             .addPathHandler("/native/", path -> {
@@ -487,6 +488,43 @@ public class MainActivity extends Activity {
                 asking = cb;
                 requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA);
             });
+        }
+        /** Downloads a newer Quire and hands it to the system installer only if its SHA-256 matches. The person still taps Install. */
+        @JavascriptInterface public void update(String url, String sha256, double size, String cb) {
+            long want = (long) size;
+            if (!url.startsWith("https://") || !url.toLowerCase(Locale.ROOT).endsWith(".apk") || !sha256.matches("[0-9a-fA-F]{64}") || want <= 0) { answer(cb, "", "bad"); return; }
+            new Thread(() -> {
+                File dir = new File(getCacheDir(), "update"), apk = new File(dir, "Quire.apk");
+                wipe(dir);
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(30000);
+                    if (c.getResponseCode() != 200) throw new IOException("status");
+                    MessageDigest md = MessageDigest.getInstance("SHA-256");
+                    long got = 0, last = 0;
+                    try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(apk)) {
+                        byte[] b = new byte[1 << 16];
+                        for (int n; (n = in.read(b)) > 0; ) {
+                            got += n;
+                            if (got > want) throw new IOException("too large");
+                            md.update(b, 0, n);
+                            o.write(b, 0, n);
+                            if (got - last > want / 100) { last = got; double p = (double) got / want; runOnUiThread(() -> web.evaluateJavascript("window.quireUpdateProgress && window.quireUpdateProgress(" + p + ")", null)); }
+                        }
+                    }
+                    StringBuilder h = new StringBuilder();
+                    for (byte x : md.digest()) h.append(String.format("%02x", x));
+                    if (got != want || !h.toString().equals(sha256.toLowerCase(Locale.ROOT))) { apk.delete(); answer(cb, "", "checksum"); return; }
+                    Uri u = FileProvider.getUriForFile(MainActivity.this, "app.quire.files", apk);
+                    runOnUiThread(() -> {
+                        try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)); answer(cb, "1", ""); }
+                        catch (Exception e) { answer(cb, "", "installer"); }
+                    });
+                } catch (Exception e) { apk.delete(); answer(cb, "", "network"); }
+                finally { if (c != null) c.disconnect(); }
+            }).start();
         }
         @JavascriptInterface public void appSettings() { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
         @JavascriptInterface public void setDark(boolean dark) { /* the mat sits behind both system bars in either theme */ }

@@ -2,9 +2,10 @@ const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, session } = r
 const path = require('node:path')
 const fs = require('node:fs/promises')
 const os = require('node:os')
-const { execFile } = require('node:child_process')
+const { execFile, spawn } = require('node:child_process')
 const { pathToFileURL } = require('node:url')
 const link = require('./link.cjs')
+const update = require('./update.cjs')
 
 const ROOT = path.join(__dirname, '..', 'dist')
 const EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp|epub|xps|cbz|svg)$/i
@@ -191,4 +192,18 @@ handle('print', async bytes => {
   const w = new BrowserWindow({ width: 900, height: 1000, title: 'Print', autoHideMenuBar: true, webPreferences: { plugins: true, sandbox: true } })
   await w.loadURL(pathToFileURL(f).toString())
   w.on('closed', () => fs.rm(path.dirname(f), { recursive: true, force: true }).catch(() => {}))
+})
+
+// ---- updates: only an installer whose SHA-256 matches the published one is ever started ----
+handle('update', async (url, sha256, size) => {
+  const u = new URL(url)
+  if (u.protocol !== 'https:' || !/\.exe$/i.test(u.pathname)) throw new Error('That isn\'t a Quire installer.')
+  const dir = path.join(app.getPath('temp'), 'quire-update')
+  await fs.rm(dir, { recursive: true, force: true })
+  await fs.mkdir(dir, { recursive: true })
+  const dest = await update.download({ url, sha256, size, dest: path.join(dir, 'Quire-Setup.exe'), get: (a, o) => net.fetch(a, o), progress: n => win.webContents.send('updateProgress', n) })
+  if (process.env.QUIRE_TEST) return dest // the checks look at the file instead of installing it
+  spawn(dest, [], { detached: true, stdio: 'ignore', windowsHide: false }).unref()
+  setTimeout(() => app.quit(), 500) // the installer replaces Quire's files, so Quire steps aside
+  return dest
 })

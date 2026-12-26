@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link2, ScanLine, ArrowLeft, ArrowRight, FilePlus, FolderOpen, Moon, Plus, Printer, Save, Search, Share2, Sun, X, FileArchive, FileText, FileSpreadsheet, Presentation, File as FileIcon, Lock, Pin, PinOff, SquareArrowOutUpRight } from 'lucide-react'
+import { Link2, ScanLine, ArrowLeft, ArrowRight, FilePlus, FolderOpen, Moon, Plus, Printer, Save, Search, Share2, Sun, X, FileArchive, FileText, FileSpreadsheet, Presentation, File as FileIcon, Lock, Pin, PinOff, SquareArrowOutUpRight, Settings } from 'lucide-react'
 import { engine, setProgress } from './engine/client'
 import type { PageRef } from './engine/core'
 import { zip } from './convert'
@@ -22,6 +22,8 @@ import { Editor, type EditorHandle } from './ui/Editor'
 import { Options } from './ui/Options'
 import { PageView, urlOf } from './ui/Page'
 import { Pages, itemsOf, type Item } from './ui/Pages'
+import { SettingsSheet, UpdateNote, autoUpdates, checkUpdate } from './ui/Update'
+import type { Release } from './update'
 
 const kept = (id: string): Vals => { try { return JSON.parse(localStorage.getItem('quire.' + id) ?? '{}') } catch { return {} } }
 const PRIVATE = new Set(['password', 'image', 'cert'])
@@ -60,6 +62,7 @@ export function App() {
   const [recent, setRecent] = useState<Recent[]>([])
   const [flowList, setFlowList] = useState<Flow[]>([]), [flowId, setFlowId] = useState<string | null>(null)
   const [linkTo, setLinkTo] = useState<platform.LinkTo | null>(null)
+  const [offer, setOffer] = useState<Release | null>(null), [settings, setSettings] = useState(false)
   const job = useRef<Job | null>(null)
   const [dark, setDark] = useState(() => (localStorage.getItem('quire.theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark')
   const picker = useRef<HTMLInputElement>(null), editor = useRef<EditorHandle | null>(null), live = useRef(docs)
@@ -79,6 +82,8 @@ export function App() {
     if (bad.length) setError(bad.join(' '))
   }, [])
   useEffect(() => platform.onIncoming(f => { setTool(null); void openFiles(f) }), [openFiles])
+  // A failed check stays quiet: offline is normal, and it must never get in the way
+  useEffect(() => { if (platform.canUpdate && autoUpdates()) void checkUpdate().then(r => r && setOffer(r), () => {}) }, [])
   useEffect(() => { void loadRecents().then(setRecent); void loadFlows().then(setFlowList); platform.onLinkTo(l => { setLinkTo(l); void openTool(toolOf('link')) }) }, [])
   const again = async (r: Recent) => { try { await openFiles([await reopen(r)]) } catch (e) { setError((e as Error).message); await dropRecent(r.id); setRecent(await loadRecents()) } }
   const forget = async () => { await clearRecents(); setRecent([]) }
@@ -195,13 +200,14 @@ export function App() {
   }
 
   const theme = <button className="icon" onClick={() => setDark(!dark)} aria-label={dark ? 'Use light theme' : 'Use dark theme'}>{dark ? <Sun /> : <Moon />}</button>
+  const gear = platform.canUpdate && <button className="icon" onClick={() => setSettings(true)} aria-label="Settings" title="Settings"><Settings /></button>
   return (
     <div className="shell">
     <header className="topbar">
       <button className="logo" onClick={home} aria-label="Quire, all tools"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 5 36 8 32 35 11 32Z" fill="#7fb3a4" /><path d="M8 7h15l8 8v20H8Z" className="sheet1" /><path d="m23 7 8 8h-8Z" fill="#ffcb2e" /></svg>Quire</button>
       <div className="tabs">{docs.map(d => <span key={d.id} className={'tab' + (tool && !outs && use.includes(d) ? ' on' : '')} title={d.name}>{d.locked ? <Lock /> : <FileText />}<b>{d.name}</b><button aria-label={`Close ${d.name}`} onClick={() => closeDoc(d.id)}><X /></button></span>)}
         <button className="icon plus" onClick={() => picker.current?.click()} aria-label="Open files" title="Open files"><Plus /></button></div>
-      {theme}
+      {gear}{theme}
     </header>
     <div className={`app${tool ? ' in-tool' : ''}${outs ? ' done' : ''}`} onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }} onDragLeave={e => { if (!e.relatedTarget) setOver(false) }} onDrop={drop}>
       <input ref={picker} hidden type="file" multiple accept={tool ? ACCEPT[tool.accept] || undefined : undefined} onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; void openFiles(f) }} />
@@ -211,7 +217,7 @@ export function App() {
         {outs && <Results outs={outs} save={o => saveOuts([o])} />}{busy && <div className="busy" role="status"><b>{busy.text}</b><progress max={1} value={busy.n || undefined} /></div>}{over && <div className="dropping">Drop to add</div>}</main>
       <aside className="drawer">
         {!tool ? <>
-          <header className="brand"><h1>Quire</h1><span className="push" /><button className="scan-now" onClick={() => openTool(toolOf('scan'), 'camera')}><ScanLine /> Scan</button>{theme}</header>
+          <header className="brand"><h1>Quire</h1><span className="push" /><button className="scan-now" onClick={() => openTool(toolOf('scan'), 'camera')}><ScanLine /> Scan</button>{gear}{theme}</header>
           <label className="search"><Search /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="What do you need to do?" aria-label="Find a tool" onKeyDown={e => { if (e.key === 'Enter' && shown[0]) void openTool(shown[0]) }} /></label>
           {error && <p className="error" role="alert">{error}</p>}
           <nav className="tools">{['Pinned', ...GROUPS].map(g => {
@@ -252,6 +258,8 @@ export function App() {
         </>}
       </aside>
     </div>
+    {settings && <SettingsSheet close={() => setSettings(false)} found={setOffer} />}
+    {offer && <UpdateNote rel={offer} close={() => setOffer(null)} />}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 
 const csp: Plugin = {
   name: 'csp', apply: 'build',
@@ -7,6 +8,7 @@ const csp: Plugin = {
 }
 export default defineConfig({
   base: './',
+  define: { __QUIRE_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version) },
   plugins: [react(), csp],
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['mupdf'] },

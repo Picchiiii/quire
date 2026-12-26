@@ -29,6 +29,8 @@ interface Desk {
   linkOffer(list: Uint8Array, files: { id: string; bytes: Uint8Array }[]): Promise<void>
   linkStop(): void
   onLink(file: (b: Uint8Array) => void, seen: () => void): () => void
+  update(url: string, sha256: string, size: number): Promise<string>
+  onUpdateProgress(cb: (n: number) => void): () => void
 }
 interface Droid {
   begin(name: string): string
@@ -48,8 +50,9 @@ interface Droid {
   shareText(text: string): void
   camera(cb: string): void
   appSettings(): void
+  update(url: string, sha256: string, size: number, cb: string): void
 }
-declare global { interface Window { quireDesk?: Desk; QuireDroid?: Droid; quireIncoming?: () => void; quireBack?: () => boolean; quireLink?: () => void; quireCb?: Record<string, (ok: string, err: string) => void> } }
+declare global { interface Window { quireDesk?: Desk; QuireDroid?: Droid; quireIncoming?: () => void; quireBack?: () => boolean; quireLink?: () => void; quireCb?: Record<string, (ok: string, err: string) => void>; quireUpdateProgress?: (n: number) => void } }
 
 const desk = window.quireDesk
 const droid = window.QuireDroid
@@ -209,3 +212,18 @@ export function onIncoming(cb: (f: File[]) => void) {
   }
 }
 export const setDark = (d: boolean) => { desk?.theme(d); droid?.setDark(d) }
+
+// ---- updates ----
+/** Only the apps can install a new version; a plain browser never offers one. */
+export const canUpdate = !!(desk || droid)
+/** Downloads the installer, checks its SHA-256 and opens it. Rejects with 'checksum' when the file isn't the published one. */
+export async function installUpdate(r: { url: string; sha256: string; size: number }, progress: (n: number) => void) {
+  if (desk) {
+    const off = desk.onUpdateProgress(progress)
+    try { await desk.update(r.url, r.sha256, r.size) } catch (e) { throw new Error(/checksum|too large/.test((e as Error).message) ? 'checksum' : 'network') } finally { off() }
+    return
+  }
+  if (!droid) throw new Error('network')
+  window.quireUpdateProgress = progress
+  try { await ask(cb => droid.update(r.url, r.sha256, r.size, cb)) } catch (e) { throw new Error((e as Error).message === 'checksum' ? 'checksum' : 'network') } finally { delete window.quireUpdateProgress }
+}

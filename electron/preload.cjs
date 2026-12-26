@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('quireDesk', {
   linkOffer: (list, files) => ipc.invoke('linkOffer', list, files).then(unwrap),
   linkStop: () => ipc.send('linkStop'),
   onLink: (file, seen) => { const f = (_e, b) => file(b), s = () => seen(); ipc.on('linkFile', f); ipc.on('linkSeen', s); return () => { ipc.off('linkFile', f); ipc.off('linkSeen', s) } },
+  update: (url, sha256, size) => ipc.invoke('update', url, sha256, size).then(unwrap),
+  onUpdateProgress: cb => { const f = (_e, n) => cb(n); ipc.on('updateProgress', f); return () => ipc.off('updateProgress', f) },
   onFiles: cb => { ipc.on('files', (_e, f) => cb(f)); ipc.send('ready') },
 })
 // Plain messages instead of Electron's "Error invoking remote method" wrapper

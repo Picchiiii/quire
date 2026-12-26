@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Used only by "Web page to PDF" and the Wi-Fi link to your laptop -->
+    <!-- Used only by "Web page to PDF", the Wi-Fi link to your laptop and checking for updates -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only to hand a downloaded update to the system installer, after its checksum matches -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- Only for "Scan documents", and only while its camera view is open -->
     <uses-permission android:name="android.permission.CAMERA" />
