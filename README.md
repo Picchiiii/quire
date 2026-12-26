@@ -19,7 +19,7 @@ Get both files from the [latest release](../../releases/latest).
 ## Updates
 From 1.4.0, Quire checks `quire-pdf.vercel.app/update/<windows|android>.json` when it opens. If a newer version is out it says so, with what's new, and offers Download or Later. Download fetches the installer, checks its SHA-256 against the published one and only then opens it: on Android the phone asks you to tap Install, on Windows the setup starts and Quire closes. A failed check or a damaged download never gets in the way. Settings (the gear) has Check for updates and an Automatic updates switch, on unless you turn it off.
 
-**Publishing a release:** bump the version in `package.json`, `web/package.json` and `android/app/build.gradle` (versionCode too), run `npm run windows` and `npm run android`, then `node scripts/update-json.mjs "What's new"`. That copies the APK to `web/public/update/` and writes `android.json`; pushing to `main` publishes both. The Windows installer is over GitHub's 100 MB file limit, so it can't go through this repo: upload it somewhere public and add `--windows-url <address>` to write `windows.json`. Until an update file is published, the apps find none and stay quiet. Nothing is published yet: where the APK and the installer should be downloadable from is still to be decided.
+**Publishing a release:** bump the version in `package.json`, `web/package.json` and `android/app/build.gradle` (versionCode too), run `npm run windows` and `npm run android`, and create the GitHub release `v<version>` with `Quire-Setup-<version>.exe` and `Quire.apk`. Then run `node scripts/update-json.mjs "What's new"`: it downloads both files from the release, checks them against the local builds and writes `web/public/update/windows.json` and `android.json` with their size and SHA-256. Push to `main` and every copy from 1.4.0 on is offered the new version. The files themselves stay on the release, not in the website.
 
 ## What it does
 - **Scan:** point the phone at paper and Quire finds the page, takes the picture when it holds still, straightens it and clears shadows. On the laptop, drop in photos (or use the webcam) for the same result. Five looks, ID cards at real size, PDF or JPG, searchable text.
@@ -79,4 +79,4 @@ Needs Node 24, JDK 17 and Android SDK 36.
 Priyansh Singh, civil engineering student and developer. [Portfolio](https://picchiii-portfolio.vercel.app)
 
 ## Licence
-[AGPL-3.0](LICENSE). MuPDF is AGPL-3.0, so Quire is too. Using it yourself is free. If you give the app to others, give them the source as well; a closed-source release needs a commercial MuPDF licence from Artifex.
+[AGPL-3.0](LICENSE). MuPDF is AGPL-3.0, so Quire is too. The source code for every release is here: [github.com/Picchiiii/quire](https://github.com/Picchiiii/quire). Using it yourself is free. If you give the app to others, give them the source as well; a closed-source release needs a commercial MuPDF licence from Artifex.

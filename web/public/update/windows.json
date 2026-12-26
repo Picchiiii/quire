@@ -1,0 +1,8 @@
+{
+  "versionName": "1.4.0",
+  "versionCode": 6,
+  "size": 137647500,
+  "sha256": "bf09beec6fc2ac1bc029db133726289967f082c4d112d3ba9067e1aeeb1f93da",
+  "url": "https://github.com/Picchiiii/quire/releases/download/v1.4.0/Quire-Setup-1.4.0.exe",
+  "notes": "Quire now tells you when a new version is out, and installs it after checking the download.\nSettings has Check for updates and an Automatic updates switch."
+}

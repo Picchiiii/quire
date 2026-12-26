@@ -16,7 +16,7 @@ The website at `/`, shared PDFs at `/p/<link>`, and the owner's desk at `/desk`.
 - Each link is one JSON file, `link/<id>.json`, holding settings, views, comments and returned copies. Saves only go through if nobody else saved first, otherwise they retry, so view limits hold and comments aren't lost.
 - PDFs upload straight to storage with a pass for one path. They are only read back through `/api`, which checks the link's settings every time.
 - Link passwords are stored as scrypt hashes. After 8 wrong tries an address waits 15 minutes.
-- `public/update/` holds what the apps check for updates: `android.json`, `windows.json` when there is one, and the APK. They are served fresh every time and kept out of search. See "Updates" in the main README.
+- `public/update/` holds what the apps check for updates: `windows.json` and `android.json`, which point at the files on the GitHub release. They are served fresh every time and kept out of search. See "Updates" in the main README.
 - A visit lasts 12 hours. Changing a link's password, or turning on names, ends all visits.
 
 ## Free plan limits

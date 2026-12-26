@@ -7,13 +7,15 @@ import './site.css'
 const about = 'A free PDF app for Windows and Android. Merge, edit, sign, scan, convert and read PDFs on your own device, and share them with links you control.'
 export const metadata = { metadataBase: new URL('https://quire-pdf.vercel.app'), title: 'Quire, all your PDF work on one desk', description: about, openGraph: { title: 'Quire', description: about, url: '/', type: 'website' }, twitter: { card: 'summary_large_image' } }
 const ASK = 'https://www.linkedin.com/in/priyansh-singh-picchi'
+const REPO = 'https://github.com/Picchiiii/quire', GET = `${REPO}/releases/download/v${pkg.version}/`
+const WIN = GET + `Quire-Setup-${pkg.version}.exe`, APK = GET + 'Quire.apk'
 const total = groups.reduce((n, g) => n + g.tools.length, 0)
 const Shot = ({ n, alt, phone, eager }) => <img src={`/shots/${n}.webp`} alt={alt} width={phone ? 780 : 2640} height={phone ? 1688 : 1660} loading={eager ? 'eager' : 'lazy'} decoding="async" />
 
 export default function Page() {
   return <div className="site">
     <header className="hero mat"><nav><a className="logo" href="#top"><Mark />Quire</a><span><a href="#tools">Tools</a><a href="#sharing">Sharing</a><a href="#maker">Who made it</a></span></nav>
-      <div className="pitch" id="top"><h1>All your PDF work on one desk</h1><p>Quire is a free app for Windows and Android. It merges, edits, signs, scans, converts and reads PDFs on your own device, without an account, adverts or a page limit.</p><div className="acts"><a className="go" href={ASK}>Ask for a copy</a><a className="plain" href="#tools">See all {total} tools</a></div></div>
+      <div className="pitch" id="top"><h1>All your PDF work on one desk</h1><p>Quire is a free app for Windows and Android. It merges, edits, signs, scans, converts and reads PDFs on your own device, without an account, adverts or a page limit.</p><div className="acts"><a className="go" href={WIN}>Download for Windows</a><a className="plain" href={APK}>Android app</a><a className="plain" href="#tools">See all {total} tools</a></div></div>
       <Sheet /></header>
     <main>
       <section className="screens"><div className="say"><h2>The laptop and the phone run the same Quire</h2><p>Lay your files on the mat, pick a tool from the drawer, save the result. The phone has the same tools, except the one for whole folders, and passes files to the laptop over your own Wi-Fi.</p></div>
@@ -35,6 +37,6 @@ export default function Page() {
         <p className="links"><a href="https://picchiii-portfolio.vercel.app">Portfolio</a><a href="https://github.com/picchiiii">GitHub</a><a href={ASK}>LinkedIn</a><a href="https://www.instagram.com/picchiii.zzz">Instagram</a><a href="https://peerlist.io/picchiii">Peerlist</a></p></div>
         <dl className="titleblock"><div className="wide"><dt>Project</dt><dd>Quire, a PDF desk</dd></div><div><dt>Drawn by</dt><dd>Priyansh Singh</dd></div><div><dt>Version</dt><dd>{pkg.version}</dd></div><div><dt>Runs on</dt><dd>Windows, Android 8 and later</dd></div><div><dt>Price</dt><dd>Free</dd></div><div className="wide"><dt>Licence</dt><dd>AGPL 3.0. Everyone who gets the app can have its source code.</dd></div></dl></section>
     </main>
-    <footer><a className="logo" href="#top"><Mark />Quire</a><p>Quire isn’t in an app store. <a href={ASK}>Message Priyansh</a> for the installer or the Android app.</p><a href="/desk">Owner sign-in</a></footer>
+    <footer><a className="logo" href="#top"><Mark />Quire</a><p>Quire isn’t in an app store. Get the <a href={WIN}>Windows installer</a> or the <a href={APK}>Android app</a> (Android 8 or later). Windows may warn that it isn’t signed: More info, then Run anyway. The app updates itself. <a href={REPO}>Source code</a></p><a href="/desk">Owner sign-in</a></footer>
   </div>
 }
