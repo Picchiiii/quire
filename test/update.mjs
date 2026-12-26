@@ -32,8 +32,10 @@ ok('refuses an odd version', parseRelease(j({ versionName: '1.4.0-rc1' }), 'andr
 ok('refuses a non-text note', parseRelease(j({ notes: ['x'] }), 'android') === null)
 
 const file = Buffer.from('pretend installer '.repeat(5000)), fileSha = createHash('sha256').update(file).digest('hex')
-let feed = ''
+let feed = '', drops = 0
 const srv = createServer((q, s) => {
+  // Sends half the file, then hangs up, as long as drops are left
+  if (q.url === '/Flaky.exe') { s.writeHead(200, { 'content-length': file.length }); if (drops > 0) { drops--; s.write(file.subarray(0, file.length >> 1), () => s.destroy()) } else s.end(file); return }
   if (q.url === '/feed.json') { s.writeHead(200, { 'content-type': 'application/json' }); s.end(feed) }
   else if (q.url === '/Setup.exe') { s.writeHead(200); s.end(file) }
   else { s.writeHead(404); s.end() }
@@ -58,6 +60,11 @@ ok('and leaves nothing behind', !fs.existsSync(dest))
 ok('refuses a file larger than published', await fails(() => download({ url: base + '/Setup.exe', sha256: fileSha, size: file.length - 1, dest })) && !fs.existsSync(dest))
 ok('refuses a file smaller than published', await fails(() => download({ url: base + '/Setup.exe', sha256: fileSha, size: file.length + 1, dest })) && !fs.existsSync(dest))
 ok('refuses a missing file', await fails(() => download({ url: base + '/gone.exe', sha256: fileSha, size: file.length, dest })))
+drops = 1; await download({ url: base + '/Flaky.exe', sha256: fileSha, size: file.length, dest })
+ok('a dropped download is tried again by itself', drops === 0 && Buffer.compare(fs.readFileSync(dest), file) === 0); fs.rmSync(dest)
+drops = 2; ok('but only once', await fails(() => download({ url: base + '/Flaky.exe', sha256: fileSha, size: file.length, dest })) && drops === 0 && !fs.existsSync(dest))
+let asked = 0; const counting = (u, o) => { asked++; return fetch(u, o) }
+ok('a wrong checksum is not retried', await fails(() => download({ url: base + '/Setup.exe', sha256: 'b'.repeat(64), size: file.length, dest, get: counting })) && asked === 1)
 srv.close(); fs.rmSync(dir, { recursive: true, force: true })
 console.log(bad ? `${bad} failed` : 'all passed')
 process.exit(bad ? 1 : 0)

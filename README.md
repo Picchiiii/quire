@@ -60,6 +60,13 @@ Needs Node 24, JDK 17 and Android SDK 36.
     npm run windows     # release\Quire-Setup-*.exe
     npm run android     # android\app\build\outputs\apk\release\app-release.apk
 
+**Signing the Windows app (optional).** Without a certificate the build is unsigned and SmartScreen warns. electron-builder signs both `Quire.exe` and the Setup exe by itself when one of these is set, and skips signing when none is:
+- A `.pfx` file: set `CSC_LINK` to its path and `CSC_KEY_PASSWORD` to its password, then `npm run windows`.
+- A certificate in the Windows store (for example on a USB token): `npm run build && npx electron-builder --win -c.win.signtoolOptions.certificateSha1=<thumbprint>`.
+- Azure Trusted Signing: set `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`, then add `-c.win.azureSignOptions.endpoint=<endpoint> -c.win.azureSignOptions.codeSigningAccountName=<account> -c.win.azureSignOptions.certificateProfileName=<profile> -c.win.azureSignOptions.publisherName=<name>`.
+
+Check the result with `signtool verify /pa /v release\Quire-Setup-<version>.exe`. Keep certificates and passwords out of the repo.
+
 ## Layout
 - `src/engine/core.ts`: every PDF operation, running MuPDF in a worker
 - `src/engine/extra.ts`: bookmarks, notes, forms, signature fields and PDF/A
@@ -73,7 +80,7 @@ Needs Node 24, JDK 17 and Android SDK 36.
 - `electron/`: Windows shell and the Microsoft Office bridge
 - `src/share.ts`, `web/`: share links; the website and sharing service (Next.js)
 - `android/`: Android shell (one Java activity)
-- `test/`: `sh test/run.sh <folder>` checks the engine; `node test/app.mjs <fixtures> <output>` drives the Windows app, `test/new.mjs` the 1.1 features, `test/langs.mjs` the OCR languages. `test/android.mjs` drives an emulator and refuses real phones. `test/update.mjs` checks version order, reading the update file and the download checksum, and `test/updater.mjs` drives the Windows update flow with a pretend site and installer. `test/share.mjs` checks sharing and `test/site.mjs` checks the website at 14 screen sizes. For the scanner: `test/scenes.py` makes photos with known corners, `test/find.mjs` scores the page finder on them, `test/flat.mjs` checks proportions and looks, `test/scan.mjs` drives the Windows app with a pretend camera, and `test/droid-scan.mjs` an emulator. Set `VERAPDF` to a veraPDF launcher to validate PDF/A
+- `test/`: `sh test/run.sh <folder>` checks the engine; `node test/app.mjs <fixtures> <output>` drives the Windows app, `test/new.mjs` the 1.1 features, `test/langs.mjs` the OCR languages. `test/android.mjs` drives an emulator and refuses real phones. `test/update.mjs` checks version order, reading the update file and the download checksum, and `test/updater.mjs` drives the Windows update flow with a pretend site and installer. In test mode the Windows app never asks the live site for updates; set `QUIRE_LIVE_UPDATE=1` to let it. `test/share.mjs` checks sharing and `test/site.mjs` checks the website at 14 screen sizes. For the scanner: `test/scenes.py` makes photos with known corners, `test/find.mjs` scores the page finder on them, `test/flat.mjs` checks proportions and looks, `test/scan.mjs` drives the Windows app with a pretend camera, and `test/droid-scan.mjs` an emulator. Set `VERAPDF` to a veraPDF launcher to validate PDF/A
 
 ## Made by
 Priyansh Singh, civil engineering student and developer. [Portfolio](https://picchiii-portfolio.vercel.app)

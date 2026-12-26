@@ -195,6 +195,15 @@ handle('print', async bytes => {
 })
 
 // ---- updates: only an installer whose SHA-256 matches the published one is ever started ----
+// The update file is read here rather than in the page, so the checks can serve their own: QUIRE_UPDATE_FEED is a local
+// address, and without it test runs never ask the live site unless QUIRE_LIVE_UPDATE is set
+const FEED = 'https://quire-pdf.vercel.app/update/windows.json'
+handle('feed', async () => {
+  const local = process.env.QUIRE_TEST && process.env.QUIRE_UPDATE_FEED
+  if (process.env.QUIRE_TEST && !local && !process.env.QUIRE_LIVE_UPDATE) return { status: 404, text: '' }
+  const r = await net.fetch(local ? local + '/update/windows.json' : FEED, { cache: 'no-store', signal: AbortSignal.timeout(12000) })
+  return { status: r.status, text: await r.text() }
+})
 handle('update', async (url, sha256, size) => {
   const u = new URL(url)
   if (u.protocol !== 'https:' || !/\.exe$/i.test(u.pathname)) throw new Error('That isn\'t a Quire installer.')

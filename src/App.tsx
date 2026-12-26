@@ -22,7 +22,7 @@ import { Editor, type EditorHandle } from './ui/Editor'
 import { Options } from './ui/Options'
 import { PageView, urlOf } from './ui/Page'
 import { Pages, itemsOf, type Item } from './ui/Pages'
-import { SettingsSheet, UpdateNote, autoUpdates, checkUpdate } from './ui/Update'
+import { SettingsSheet, UpdateNote, autoUpdates, checkUpdate, offerOnOpen } from './ui/Update'
 import type { Release } from './update'
 
 const kept = (id: string): Vals => { try { return JSON.parse(localStorage.getItem('quire.' + id) ?? '{}') } catch { return {} } }
@@ -83,7 +83,7 @@ export function App() {
   }, [])
   useEffect(() => platform.onIncoming(f => { setTool(null); void openFiles(f) }), [openFiles])
   // A failed check stays quiet: offline is normal, and it must never get in the way
-  useEffect(() => { if (platform.canUpdate && autoUpdates()) void checkUpdate().then(r => r && setOffer(r), () => {}) }, [])
+  useEffect(() => { if (platform.canUpdate && autoUpdates()) void checkUpdate().then(r => r && offerOnOpen(r) && setOffer(r), () => {}) }, [])
   useEffect(() => { void loadRecents().then(setRecent); void loadFlows().then(setFlowList); platform.onLinkTo(l => { setLinkTo(l); void openTool(toolOf('link')) }) }, [])
   const again = async (r: Recent) => { try { await openFiles([await reopen(r)]) } catch (e) { setError((e as Error).message); await dropRecent(r.id); setRecent(await loadRecents()) } }
   const forget = async () => { await clearRecents(); setRecent([]) }

@@ -29,6 +29,7 @@ interface Desk {
   linkOffer(list: Uint8Array, files: { id: string; bytes: Uint8Array }[]): Promise<void>
   linkStop(): void
   onLink(file: (b: Uint8Array) => void, seen: () => void): () => void
+  feed(): Promise<{ status: number; text: string }>
   update(url: string, sha256: string, size: number): Promise<string>
   onUpdateProgress(cb: (n: number) => void): () => void
 }
@@ -214,6 +215,8 @@ export function onIncoming(cb: (f: File[]) => void) {
 export const setDark = (d: boolean) => { desk?.theme(d); droid?.setDark(d) }
 
 // ---- updates ----
+/** Reads the published update file. On Windows the shell reads it, so the checks can stand in for the website. */
+export const getFeed: typeof fetch = desk ? async () => { const r = await desk.feed(); return new Response(r.text, { status: r.status }) } : (u, o) => fetch(u, o)
 /** Only the apps can install a new version; a plain browser never offers one. */
 export const canUpdate = !!(desk || droid)
 /** Downloads the installer, checks its SHA-256 and opens it. Rejects with 'checksum' when the file isn't the published one. */

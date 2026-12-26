@@ -4,8 +4,8 @@ const fs = require('node:fs/promises')
 
 const hex = /^[0-9a-f]{64}$/
 
-/** Writes the file to dest and returns dest, or throws. A wrong checksum leaves nothing behind. */
-async function download({ url, sha256, size, dest, get = fetch, progress = () => {} }) {
+/** One try. Writes the file to dest and returns dest, or throws. A wrong checksum leaves nothing behind. */
+async function once({ url, sha256, size, dest, get = fetch, progress = () => {} }) {
   if (!hex.test(String(sha256).toLowerCase())) throw new Error('bad checksum')
   if (!Number.isSafeInteger(size) || size <= 0) throw new Error('bad size')
   const r = await get(url, { redirect: 'follow' })
@@ -22,8 +22,13 @@ async function download({ url, sha256, size, dest, get = fetch, progress = () =>
     }
   } catch (e) { await out.close(); await fs.rm(dest, { force: true }); throw e }
   await out.close()
+  if (got < size) { await fs.rm(dest, { force: true }); throw new Error('dropped') } // the connection ended early
   if (got !== size || hash.digest('hex') !== sha256.toLowerCase()) { await fs.rm(dest, { force: true }); throw new Error('checksum') }
   progress(1)
   return dest
+}
+/** A dropped connection is tried once more by itself. A wrong size or checksum is never retried: that file is not the published one. */
+async function download(o) {
+  try { return await once(o) } catch (e) { if (/checksum|too large|bad /.test(e.message)) throw e; return once(o) }
 }
 module.exports = { download }

@@ -372,6 +372,32 @@ public class MainActivity extends Activity {
         } catch (Exception e) { once[0] = true; done.run("The document couldn't be read."); }
     }
 
+    /** Downloads one update. Returns "" when the file matches, "checksum" when it is not the published one, or throws when the connection fails. */
+    private String fetchApk(String url, long want, String sha256, File apk) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(30000);
+            if (c.getResponseCode() != 200) throw new IOException("status");
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            long got = 0, last = 0;
+            try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(apk)) {
+                byte[] b = new byte[1 << 16];
+                for (int n; (n = in.read(b)) > 0; ) {
+                    got += n;
+                    if (got > want) return "checksum";
+                    md.update(b, 0, n);
+                    o.write(b, 0, n);
+                    if (got - last > want / 100) { last = got; double p = (double) got / want; runOnUiThread(() -> web.evaluateJavascript("window.quireUpdateProgress && window.quireUpdateProgress(" + p + ")", null)); }
+                }
+            }
+            if (got < want) throw new IOException("dropped");
+            StringBuilder h = new StringBuilder();
+            for (byte x : md.digest()) h.append(String.format("%02x", x));
+            return h.toString().equals(sha256.toLowerCase(Locale.ROOT)) ? "" : "checksum";
+        } finally { c.disconnect(); }
+    }
+
     /** Only the bundled page ever loads in the main WebView, so only it can call this. */
     private final class Bridge {
         @JavascriptInterface public String begin(String name) {
@@ -496,34 +522,16 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 File dir = new File(getCacheDir(), "update"), apk = new File(dir, "Quire.apk");
                 wipe(dir);
-                HttpURLConnection c = null;
-                try {
-                    c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setConnectTimeout(10000);
-                    c.setReadTimeout(30000);
-                    if (c.getResponseCode() != 200) throw new IOException("status");
-                    MessageDigest md = MessageDigest.getInstance("SHA-256");
-                    long got = 0, last = 0;
-                    try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(apk)) {
-                        byte[] b = new byte[1 << 16];
-                        for (int n; (n = in.read(b)) > 0; ) {
-                            got += n;
-                            if (got > want) throw new IOException("too large");
-                            md.update(b, 0, n);
-                            o.write(b, 0, n);
-                            if (got - last > want / 100) { last = got; double p = (double) got / want; runOnUiThread(() -> web.evaluateJavascript("window.quireUpdateProgress && window.quireUpdateProgress(" + p + ")", null)); }
-                        }
-                    }
-                    StringBuilder h = new StringBuilder();
-                    for (byte x : md.digest()) h.append(String.format("%02x", x));
-                    if (got != want || !h.toString().equals(sha256.toLowerCase(Locale.ROOT))) { apk.delete(); answer(cb, "", "checksum"); return; }
-                    Uri u = FileProvider.getUriForFile(MainActivity.this, "app.quire.files", apk);
-                    runOnUiThread(() -> {
-                        try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)); answer(cb, "1", ""); }
-                        catch (Exception e) { answer(cb, "", "installer"); }
-                    });
-                } catch (Exception e) { apk.delete(); answer(cb, "", "network"); }
-                finally { if (c != null) c.disconnect(); }
+                String r;
+                // A dropped connection is tried once more by itself; a file that isn't the published one never is
+                try { r = fetchApk(url, want, sha256, apk); }
+                catch (Exception first) { try { r = fetchApk(url, want, sha256, apk); } catch (Exception e) { r = "network"; } }
+                if (!r.isEmpty()) { apk.delete(); answer(cb, "", r); return; }
+                Uri u = FileProvider.getUriForFile(MainActivity.this, "app.quire.files", apk);
+                runOnUiThread(() -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)); answer(cb, "1", ""); }
+                    catch (Exception e) { answer(cb, "", "installer"); }
+                });
             }).start();
         }
         @JavascriptInterface public void appSettings() { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
